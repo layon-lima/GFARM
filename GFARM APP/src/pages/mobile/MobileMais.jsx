@@ -48,7 +48,7 @@ export default function MobileMais() {
           })}
         </section>
       )}
-      <ThemeControls theme={theme} mode={mode} onThemeChange={setTheme} onModeChange={setMode} compact />
+      <ThemeControls theme={theme} mode={mode} onThemeChange={setTheme} onModeChange={setMode} compact showMode={false} />
       <button type="button" className="mobile-logout-button" onClick={logout}>
         <LogOut className="h-4 w-4" />
         Sair da conta

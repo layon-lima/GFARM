@@ -7,6 +7,7 @@ export default function ThemeControls({
   onThemeChange,
   onModeChange,
   compact = false,
+  showMode = true,
 }) {
   return (
     <div
@@ -65,7 +66,7 @@ export default function ThemeControls({
         })}
       </div>
 
-      <div className="erp-theme-mode">
+      {showMode && <div className="erp-theme-mode">
         <button
           type="button"
           className={
@@ -97,7 +98,7 @@ export default function ThemeControls({
           <Moon className="h-3.5 w-3.5" />
           Escuro
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
