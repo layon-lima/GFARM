@@ -11,10 +11,14 @@ import FornecedorCombobox from '@/components/FornecedorCombobox';
 import { useToast } from '@/components/ui/use-toast';
 import { formatQtd } from '@/lib/format';
 import { registrarMovimentacao } from '@/lib/movimentacoes';
+import CustoEntradaFields from '@/components/movimentacoes/CustoEntradaFields';
+import { calcularCustoEntrada, emptyCustoEntrada } from '@/lib/custoEntrada.mjs';
+import { parseQtd } from '@/lib/format';
 import { sortGavetas } from '@/lib/gavetas';
 import { saldoTotalProduto, depositosComSaldoDoProduto, gavetasComSaldoDoProduto } from '@/lib/saldos';
 
 const emptyForm = {
+  ...emptyCustoEntrada,
   produto_id: '',
   tipo: 'entrada',
   quantidade: 1,
@@ -102,7 +106,7 @@ export default function SetorMovimentacaoForm({ setor, produtos, maquinas, gavet
             maquinas={maquinas}
             gavetas={gavetas}
             value={form.produto_id}
-            onChange={(v) => setForm({ ...form, produto_id: v, deposito_id: '', gaveta_id: '' })}
+            onChange={(v) => setForm({ ...form, produto_id: v, ...emptyCustoEntrada, deposito_id: '', gaveta_id: '' })}
             placeholder="Buscar produto do setor…"
           />
           {produtoSelecionado && (
@@ -120,7 +124,7 @@ export default function SetorMovimentacaoForm({ setor, produtos, maquinas, gavet
               <Label>Tipo *</Label>
               <SearchSelect
                 value={form.tipo}
-                onChange={(v) => setForm({ ...form, tipo: v })}
+                onChange={(v) => setForm({ ...form, ...emptyCustoEntrada, tipo: v })}
                 placeholder="Tipo..."
                 options={[{ value: 'entrada', label: 'Entrada' }, { value: 'saida', label: 'Saída' }]}
               />
@@ -155,6 +159,7 @@ export default function SetorMovimentacaoForm({ setor, produtos, maquinas, gavet
             />
           </div>
         </div>
+        {form.tipo === 'entrada' && <div className="rounded-lg border bg-card p-3"><CustoEntradaFields form={form} setForm={setForm} produto={produtoSelecionado} prefix="sf" /></div>}
         {controlaValidade && form.tipo === 'entrada' && (
           <div className="space-y-1.5 p-3 rounded-lg bg-amber-50 border border-amber-200">
             <Label htmlFor="sf-val">Validade *</Label>
@@ -184,7 +189,7 @@ export default function SetorMovimentacaoForm({ setor, produtos, maquinas, gavet
           <Label htmlFor="sf-obs">Observação</Label>
           <Textarea id="sf-obs" rows={2} value={form.observacao} onChange={(e) => setForm({ ...form, observacao: e.target.value })} />
         </div>
-        <Button type="submit" className="w-full" disabled={saving || !form.produto_id || !form.tipo || !form.deposito_id || !form.quantidade}>
+        <Button type="submit" className="w-full" disabled={saving || !form.produto_id || !form.tipo || !form.deposito_id || !form.quantidade || (form.tipo === 'entrada' && !!calcularCustoEntrada(form, parseQtd(form.quantidade)).erro)}>
           <Plus className="w-4 h-4 mr-2" />
           {saving ? 'Registrando…' : 'Registrar Movimentação'}
         </Button>

@@ -27,6 +27,9 @@ import NfeImportButton from '@/components/NfeImportButton';
 import NfeDropZone from '@/components/NfeDropZone';
 import NfePreviewDialog from '@/components/NfePreviewDialog';
 import EntradaManualSaldoDesktop from '@/components/movimentacoes/EntradaManualSaldoDesktop';
+import CustoEntradaFields from '@/components/movimentacoes/CustoEntradaFields';
+import { calcularCustoEntrada, emptyCustoEntrada } from '@/lib/custoEntrada.mjs';
+import { formatMoeda } from '@/lib/format';
 
 import {
   invalidateEstoque,
@@ -57,6 +60,7 @@ import { hasPermission } from '@/lib/permissions';
 
 
 const emptyForm = {
+  ...emptyCustoEntrada,
   produto_id: '',
   tipo: 'entrada',
   subtipo: 'ENTRADA_COMPRA',
@@ -447,6 +451,8 @@ export default function Movimentacoes() {
   ]);
 
 
+  const compraManual = form.tipo === 'entrada' && form.subtipo === 'ENTRADA_COMPRA';
+  const custoEntrada = calcularCustoEntrada(form, parseQtd(form.quantidade));
   const podeEnviar =
     form.tipo === 'estorno'
       ? !!form.estorno_de
@@ -461,6 +467,7 @@ export default function Movimentacoes() {
           !!form.produto_id
           && parseQtd(form.quantidade) > 0
           && !!form.deposito_id
+          && (!compraManual || !custoEntrada.erro)
         );
 
 
@@ -526,6 +533,7 @@ export default function Movimentacoes() {
 
     setForm((atual) => ({
       ...atual,
+      ...emptyCustoEntrada,
       tipo,
       subtipo:
         subtipoPadrao(tipo),
@@ -690,6 +698,10 @@ export default function Movimentacoes() {
       return;
     }
 
+    if (compraManual && custoEntrada.erro) {
+      toast({variant:'destructive', title:'Valor inválido', description:custoEntrada.erro});
+      return;
+    }
     setSaving(true);
 
     try {
@@ -1051,6 +1063,7 @@ export default function Movimentacoes() {
                         onChange={(v) =>
                           setForm({
                             ...form,
+                            ...(v === form.subtipo ? {} : emptyCustoEntrada),
                             subtipo:
                               v === 'all'
                                 ? ''
@@ -1271,6 +1284,7 @@ export default function Movimentacoes() {
                               setForm({
                                 ...form,
                                 produto_id: v,
+                                ...emptyCustoEntrada,
                                 deposito_id: '',
                                 gaveta_id: '',
                                 deposito_origem_id: '',
@@ -1334,6 +1348,13 @@ export default function Movimentacoes() {
                     </section>
                     </div>
 
+
+                    {compraManual && (
+                      <section className="min-w-0 rounded-xl border bg-card p-3 shadow-sm">
+                        <h2 className="mb-2 text-sm font-semibold">Valores da entrada</h2>
+                        <CustoEntradaFields form={form} setForm={setForm} produto={produtoSelecionado} />
+                      </section>
+                    )}
 
                     {form.tipo === 'transferencia' ? (
                       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)]">
@@ -1870,6 +1891,12 @@ export default function Movimentacoes() {
                       </div>
 
 
+                      {compraManual && (
+                        <div className="rounded-xl border bg-card p-3">
+                          <div className="text-xs font-medium text-muted-foreground">Valor da entrada</div>
+                          <div className="mt-1 text-base font-semibold tabular-nums">{custoEntrada.erro ? '—' : custoEntrada.total != null ? formatMoeda(custoEntrada.total) : 'Custo médio vigente'}</div>
+                        </div>
+                      )}
                       <div className="rounded-xl border bg-card p-3">
                         <div className="text-xs font-medium text-muted-foreground">
                           Localização

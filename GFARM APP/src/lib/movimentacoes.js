@@ -1,5 +1,6 @@
 import { estoqueApi } from '@/api/estoqueClient';
 import { parseQtd } from '@/lib/format';
+import { calcularCustoEntrada } from '@/lib/custoEntrada.mjs';
 import {
   construirItensSaida,
   documentoIdDaMovimentacao,
@@ -189,6 +190,12 @@ export async function registrarMovimentacao({
     tipoMovimento =
       subtipoEntrada;
 
+    const custoEntrada = calcularCustoEntrada(form, qtd);
+    if (custoEntrada.erro) throw new Error(custoEntrada.erro);
+    // Omitir custo quando não informado: o backend lê o custo vigente,
+    // em vez de enviar uma média possivelmente desatualizada do frontend.
+    const custoInformado = custoEntrada.unitario ?? form.custo_unitario;
+    if (custoInformado != null && custoInformado !== '' && (!Number.isFinite(Number(custoInformado)) || Number(custoInformado) < 0)) throw new Error('Custo unitário inválido.');
     itens = [
       {
         produto_id: produto.id,
@@ -199,12 +206,7 @@ export async function registrarMovimentacao({
           depositoId,
         gaveta_destino_id:
           gavetaId,
-        custo_unitario:
-          Number(
-            form.custo_unitario ??
-            produto.custo_unitario ??
-            0
-          ) || 0,
+        ...(custoInformado == null || custoInformado === '' ? {} : { custo_unitario: Number(custoInformado) }),
         data_validade:
           form.data_validade ||
           undefined,
