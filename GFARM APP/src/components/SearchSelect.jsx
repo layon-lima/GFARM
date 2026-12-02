@@ -37,9 +37,9 @@ export default function SearchSelect({
   function pick(v) {
     lastQuery.current = '';
     if (!multi) {
-      onChange(v);
       setOpen(false);
       setQuery('');
+      onChange(v);
       return;
     }
     if (v === 'all' || v === '') {
@@ -57,9 +57,9 @@ export default function SearchSelect({
     lastQuery.current = '';
     e.stopPropagation();
     if (!multi) {
-      onChange(allLabel ? 'all' : '');
       setOpen(false);
       setQuery('');
+      onChange(allLabel ? 'all' : '');
     } else {
       onChange([]);
     }
@@ -112,7 +112,7 @@ export default function SearchSelect({
       <PopoverContent
         align="start"
         sideOffset={4}
-        className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-0"
+        className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-0 data-[state=closed]:hidden"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           inputRef.current?.focus();
@@ -123,6 +123,13 @@ export default function SearchSelect({
             ref={inputRef}
             value={query}
             onChange={(e) => { lastQuery.current = e.target.value; setQuery(e.target.value); }}
+            autoComplete="off"
+            onKeyDown={(e) => {
+              if (multi || e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              const exact = filtered.find(o => o.label.toLocaleLowerCase('pt-BR') === query.trim().toLocaleLowerCase('pt-BR'));
+              if (exact || filtered.length === 1) pick((exact || filtered[0]).value);
+            }}
             placeholder="Buscar..."
             className="h-8 text-sm"
           />

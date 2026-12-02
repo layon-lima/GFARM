@@ -45,17 +45,21 @@ export default function ProductSearchSelect({ produtos, maquinas, gavetas, value
   };
 
   const handleSelect = (produto) => {
-    onChange(produto.id);
-    setBusca('');
     setShowSuggestions(false);
+    setBusca('');
+    setHighlightIndex(-1);
+    onChange(produto.id);
   };
 
   const handleClear = () => {
-    onChange('');
+    setShowSuggestions(false);
     setBusca('');
+    setHighlightIndex(-1);
+    onChange('');
   };
 
   const handleKeyDown = (e) => {
+    if (e.key === 'Escape') { setShowSuggestions(false); return; }
     if (!showSuggestions || suggestions.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -63,11 +67,9 @@ export default function ProductSearchSelect({ produtos, maquinas, gavetas, value
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setHighlightIndex((i) => (i - 1 + suggestions.length) % suggestions.length);
-    } else if (e.key === 'Enter' && highlightIndex >= 0) {
+    } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      handleSelect(suggestions[highlightIndex]);
-    } else if (e.key === 'Escape') {
-      setShowSuggestions(false);
+      if (highlightIndex >= 0 || suggestions.length === 1) handleSelect(suggestions[highlightIndex >= 0 ? highlightIndex : 0]);
     }
   };
 
@@ -77,6 +79,7 @@ export default function ProductSearchSelect({ produtos, maquinas, gavetas, value
     <div className="relative" ref={containerRef}>
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none z-10" />
       <Input
+        autoComplete="off"
         value={displayValue}
         onChange={(e) => {
           if (produtoSelecionado) onChange('');
@@ -103,6 +106,7 @@ export default function ProductSearchSelect({ produtos, maquinas, gavetas, value
             <button
               key={p.id}
               type="button"
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => handleSelect(p)}
               className={`w-full text-left px-3 py-2.5 flex flex-col gap-0.5 border-b border-border/50 last:border-0 hover:bg-accent transition-colors ${
                 idx === highlightIndex ? 'bg-accent' : ''

@@ -202,9 +202,9 @@ function GavetaExactSearch({
   }, [ordenadas, query]);
 
   function escolher(gaveta) {
-    onChange(gaveta.id);
-    setQuery(digitosDaGaveta(gaveta));
     setOpen(false);
+    setQuery(digitosDaGaveta(gaveta));
+    onChange(gaveta.id);
   }
 
   return (

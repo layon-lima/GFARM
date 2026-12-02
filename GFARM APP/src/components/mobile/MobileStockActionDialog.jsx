@@ -123,9 +123,9 @@ function MobileGavetaSearch({
   }, [ordenadas, busca, selecionada]);
 
   function escolher(item) {
-    onChange(item.id);
-    setBusca(gavetaLabel(item));
     setAberto(false);
+    setBusca(gavetaLabel(item));
+    onChange(item.id);
   }
 
   return (

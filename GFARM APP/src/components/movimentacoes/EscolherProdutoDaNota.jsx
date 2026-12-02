@@ -33,9 +33,9 @@ export default function EscolherProdutoDaNota({
   }, []);
 
   function escolher(produto) {
-    onSelect(produto);
     setAberto(false);
     setAtivo(0);
+    onSelect(produto);
   }
 
   function teclado(event) {
@@ -99,7 +99,8 @@ export default function EscolherProdutoDaNota({
         ) : null}
         <button type="button" title="Mostrar produtos" aria-label="Mostrar produtos"
           className="rounded p-1 text-muted-foreground hover:bg-muted"
-          onClick={() => { setAberto(prev => !prev); inputRef.current?.focus(); }}>
+          onMouseDown={event => event.preventDefault()}
+          onClick={() => { const next = !aberto; inputRef.current?.focus(); setAberto(next); }}>
           <ChevronDown className="h-4 w-4" />
         </button>
       </div>

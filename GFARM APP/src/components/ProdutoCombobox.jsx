@@ -86,9 +86,9 @@ export default function ProdutoCombobox({
       return;
     }
 
-    onChange(v);
     setOpen(false);
     setQuery('');
+    onChange(v);
   }
 
 
@@ -142,7 +142,7 @@ export default function ProdutoCombobox({
       <PopoverContent
         align="start"
         sideOffset={4}
-        className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-0"
+        className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-0 data-[state=closed]:hidden"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
 
@@ -156,6 +156,12 @@ export default function ProdutoCombobox({
             onChange={(e) =>
               setQuery(e.target.value)
             }
+            autoComplete="off"
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              if (filtered.length === 1) pick(filtered[0].id);
+            }}
             placeholder="Buscar produto…"
             className="h-8 text-xs"
           />

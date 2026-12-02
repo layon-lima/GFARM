@@ -29,8 +29,9 @@ export default function FornecedorCombobox({
 
   function pick(s) {
     lastQuery.current = '';
-    onChange(s);
     setOpen(false);
+    setQuery('');
+    onChange(s);
   }
 
   const content = (
@@ -38,23 +39,36 @@ export default function FornecedorCombobox({
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (!o) setQuery(value || '');
+        if (!o) setQuery('');
       }}
     >
       <PopoverTrigger asChild>
         <Input
           id={id}
-          className={cn('cursor-pointer', className)}
+          type="text"
+          autoComplete="off"
+          className={cn('cursor-pointer text-left', className)}
           value={value}
           placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            const texto = e.target.value;
+            lastQuery.current = texto;
+            setQuery(texto);
+            onChange(texto);
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' && !open) {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
         />
       </PopoverTrigger>
       <PopoverContent
         align="start"
         sideOffset={4}
-        className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-0"
+        className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-0 data-[state=closed]:hidden"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           inputRef.current?.focus();
@@ -65,6 +79,13 @@ export default function FornecedorCombobox({
             ref={inputRef}
             value={query}
             onChange={(e) => { lastQuery.current = e.target.value; setQuery(e.target.value); }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              const exact = filtered.find(s => s.toLocaleLowerCase('pt-BR') === query.trim().toLocaleLowerCase('pt-BR'));
+              if (exact || filtered.length === 1) pick(exact || filtered[0]);
+            }}
+            autoComplete="off"
             placeholder="Buscar fornecedor..."
             className="h-8 text-sm"
           />
