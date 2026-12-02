@@ -295,12 +295,8 @@ export default function Cadastros() {
 
           <div className="cadastros-tabs-panel mb-2 hidden rounded-xl border bg-card p-2 shadow-sm lg:block">
             <div className="mb-2 flex items-baseline gap-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              <h1 className="text-xl font-semibold">
                 Cadastros
-              </p>
-
-              <h1 className="mt-0.5 text-xl font-semibold">
-                Central de dados mestres
               </h1>
             </div>
 

@@ -1,0 +1,142 @@
+/* GFARM — refinement of the existing ERP, inspired by Livro Caixa.
+ * Theme tokens, routes, grids, business rules and touch targets are retained.
+ * Screen-only: does not change printed tickets or PDF templates.
+ */
+@media screen {
+  :root {
+    --gf-refined-panel: hsl(var(--surface) / .91);
+    --gf-refined-line: hsl(var(--surface-border) / .86);
+    --gf-refined-shadow: 0 3px 12px hsl(var(--shadow) / .055), 0 1px 2px hsl(var(--shadow) / .04);
+    --gf-refined-raised: 0 12px 34px hsl(var(--shadow) / .15), 0 2px 6px hsl(var(--shadow) / .06);
+  }
+  html[data-erp-mode="dark"] {
+    --gf-refined-panel: hsl(var(--surface) / .96);
+    --gf-refined-line: hsl(var(--border));
+    --gf-refined-shadow: 0 2px 8px rgb(0 0 0 / .13);
+    --gf-refined-raised: 0 12px 32px rgb(0 0 0 / .35);
+  }
+  /* Focus stays visible; no global zoom, transform, or fixed-height page. */
+  :is(.erp-compact-workspace, .mobile-app-content, [role="dialog"]) :is(.glass-input, .glass-pill):focus-visible {
+    outline: 2px solid hsl(var(--ring) / .65);
+    outline-offset: 1px;
+  }
+  [role="dialog"].glass-tinted {
+    background-color: hsl(var(--surface));
+    border-color: var(--gf-refined-line);
+    box-shadow: var(--gf-refined-raised);
+  }
+}
+@media screen and (min-width: 768px) {
+  .erp-compact-workspace {
+    background: linear-gradient(145deg, hsl(var(--primary) / .025), transparent 52%, hsl(var(--primary) / .035)), var(--app-bg);
+    font-size: .8125rem;
+    line-height: 1.4;
+  }
+  .erp-compact-workspace h1 {
+    font-size: 1.125rem;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+  }
+  .erp-compact-workspace h1 > svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
+  .erp-compact-workspace :is(header, .gfarm-movements) h2.text-sm { font-size: .8125rem; line-height: 1.3; }
+  .erp-compact-workspace :is(.glass-tinted, .glass-clear, .border.bg-card, .cadastros-content-card, .cadastro-table-card) {
+    background-color: var(--gf-refined-panel);
+    border-color: var(--gf-refined-line);
+    box-shadow: var(--gf-refined-shadow);
+  }
+  .erp-compact-workspace :is(.glass-tinted, .glass-clear, .border.bg-card):is(.rounded-xl, .rounded-2xl) { border-radius: 12px; }
+  .erp-compact-workspace :is(.glass-tinted, .border.bg-card) :is(.glass-tinted, .border.bg-card) {
+    box-shadow: none;
+  }
+  /* Portal lists must remain opaque over their contents. */
+  :is([role="listbox"], [role="menu"], [data-radix-popper-content-wrapper]) .glass-tinted,
+  .glass-tinted:is([role="listbox"], [role="menu"]) {
+    background-color: hsl(var(--popover));
+    box-shadow: var(--gf-refined-raised);
+  }
+  :is(.erp-compact-workspace, [role="dialog"]) :is(.glass-input, .glass-pill) {
+    border-color: var(--gf-refined-line);
+    border-radius: 8px;
+  }
+  :is(.erp-compact-workspace, [role="dialog"]) .glass-input {
+    background-color: hsl(var(--surface) / .98);
+  }
+  :is(.erp-compact-workspace, [role="dialog"]) :is(input, button, [role="combobox"]).glass-input.h-9 {
+    height: 2rem;
+    font-size: .8125rem;
+  }
+  :is(.erp-compact-workspace, [role="dialog"]) :is(button, a).glass-pill.h-9 {
+    height: 2rem;
+    font-size: .8125rem;
+  }
+  /* Standard shared Button class; special large capture/weight controls remain untouched. */
+  :is(.erp-compact-workspace, [role="dialog"]) :is(button, a).inline-flex.h-9.rounded-md:not(.w-9) {
+    height: 2rem;
+    font-size: .8125rem;
+    padding-inline: .75rem;
+  }
+  :is(.erp-compact-workspace, [role="dialog"]) :is(button, a).inline-flex.h-9.w-9.rounded-md {
+    width: 2rem;
+    height: 2rem;
+  }
+  :is(.erp-compact-workspace, [role="dialog"]) label.text-sm { font-size: .8125rem; line-height: 1.25; }
+  :is(.erp-compact-workspace, [role="dialog"]) table.text-sm { font-size: .8125rem; }
+  :is(.erp-compact-workspace, [role="dialog"]) table th.h-10 { height: 2rem; }
+  :is(.erp-compact-workspace, [role="dialog"]) table td.p-2 { padding-block: .375rem; }
+  .erp-compact-workspace table > thead { background-color: hsl(var(--muted) / .8); }
+  .erp-compact-workspace table > tbody > tr:nth-child(even):not([class*="bg-"]):not([data-state="selected"]) {
+    background-color: hsl(var(--muted) / .22);
+  }
+  .erp-compact-workspace table > tbody > tr:not([class*="bg-"]):not([data-state="selected"]):hover {
+    background-color: hsl(var(--primary) / .055);
+  }
+  [role="dialog"].glass-tinted:not(.inset-0) {
+    border-radius: 14px;
+  }
+  [role="dialog"].glass-tinted:not(.inset-0).p-6 { padding: 1rem; }
+  [role="dialog"].glass-tinted.gap-4 { gap: .75rem; }
+  [role="dialog"] [id^="radix-"].text-lg.font-semibold { font-size: 1rem; line-height: 1.25; }
+  /* Movimentos: same fields, order and grid; only spacing and presentation. */
+  .erp-compact-workspace .gfarm-movements > .glass-tinted:first-child { padding: .625rem; }
+  .gfarm-movements header { margin-bottom: .5rem; }
+  .gfarm-movements header > a { margin-top: .375rem; padding-block: .375rem; font-size: .75rem; }
+  .gfarm-movements > .glass-tinted:first-child button { padding-block: .375rem; font-size: .8125rem; }
+  .gfarm-movements form section { padding: .625rem; }
+  .gfarm-movements form section > .mb-2 { margin-bottom: .375rem; }
+  .gfarm-movements form section > .flex.items-start { align-items: center; }
+  .gfarm-movements form section > .flex > .rounded-full { width: 1.375rem; height: 1.375rem; font-size: .6875rem; }
+  .gfarm-movements aside .rounded-xl.border.bg-card { padding: .625rem; }
+  .gfarm-movements aside .lg\\:sticky { top: .625rem; }
+}
+@media screen and (min-width: 1024px) {
+  .top-nav { min-height: 50px; padding-block: .25rem; }
+  .top-nav__brand-mark { width: 32px; height: 32px; }
+  .top-nav__item { height: 32px; }
+  .top-nav__user { height: 32px; }
+  .top-nav__user-menu { box-shadow: var(--gf-refined-raised); }
+  .erp-compact-workspace > .gfarm-movements,
+  .erp-compact-workspace .gfarm-movements { padding: .625rem .875rem; }
+  .erp-compact-workspace .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: .625rem; }
+  .erp-compact-workspace .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: .625rem; }
+  .erp-compact-workspace .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: .75rem; }
+  .erp-compact-workspace .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: .875rem; }
+  .erp-compact-workspace .p-6 { padding: .875rem; }
+  .erp-compact-workspace .p-5 { padding: .75rem; }
+  .erp-compact-workspace .py-4 { padding-block: .625rem; }
+  .erp-compact-workspace .cadastros-content-header { padding: .5rem .75rem; }
+  .erp-compact-workspace .cadastros-content-header__description { line-height: 1.3; }
+  .erp-compact-workspace .pesagem-manager-table :is(th, td) { padding-block: .375rem !important; }
+}
+@media screen and (max-width: 767px) {
+  /* Keep the existing mobile identity, safe areas, 16px inputs and touch sizes. */
+  .mobile-app-shell {
+    --glass-shadow: 0 3px 12px rgba(19, 76, 53, .055), 0 1px 2px rgba(10, 46, 32, .04);
+  }
+  .mobile-app-content .mobile-page { padding-inline: .75rem; }
+  .mobile-app-content :is(.rounded-2xl.border.bg-card, .rounded-xl.border.bg-card, .rounded-2xl.border.bg-white, .rounded-xl.border.bg-white) {
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .mobile-bottom-nav--v5 { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+}

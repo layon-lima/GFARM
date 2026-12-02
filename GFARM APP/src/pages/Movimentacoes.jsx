@@ -931,20 +931,14 @@ export default function Movimentacoes() {
       onDropFile={nfe.processFile}
       disabled={nfe.importing || modoEntradaManual}
     >
-      <div className="w-full min-w-0 space-y-3 p-3 lg:px-4 xl:px-5">
+      <div className="gfarm-movements w-full min-w-0 space-y-3 p-3 lg:px-4 xl:px-5">
         <Card className="border-border/70 p-3 shadow-sm">
           <header className="mb-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Movimentos
-            </p>
 
             <h1 className="mt-0.5 text-xl font-semibold sm:text-2xl">
               Movimentos
             </h1>
 
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Registre entradas, saídas, transferências e estornos de produtos no seu estoque.
-            </p>
             {podeEntradaManualSaldo ? <Link to="/recebimentos-pendentes" className="mt-2 inline-flex items-center rounded-lg border bg-background px-3 py-2 text-sm font-medium hover:bg-muted">Recebimentos pendentes do Meus Controles</Link> : null}
           </header>
 
@@ -1044,9 +1038,6 @@ export default function Movimentacoes() {
                         <h2 className="text-sm font-semibold">
                           Tipo e finalidade
                         </h2>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          Defina a finalidade desta movimentação
-                        </p>
                       </div>
                     </div>
 
@@ -1109,9 +1100,6 @@ export default function Movimentacoes() {
                             <h2 className="text-sm font-semibold">
                               Documento fiscal
                             </h2>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              Preencha os dados da nota fiscal ou documento de origem
-                            </p>
                           </div>
                         </div>
 
@@ -1264,9 +1252,6 @@ export default function Movimentacoes() {
                           <h2 className="text-sm font-semibold">
                             Produto
                           </h2>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            Selecione o produto
-                          </p>
                         </div>
                       </div>
 
@@ -1308,7 +1293,6 @@ export default function Movimentacoes() {
                         </div>
                         <div>
                           <h2 className="text-sm font-semibold">Quantidade</h2>
-                          <p className="mt-0.5 text-xs text-muted-foreground">Informe a quantidade</p>
                         </div>
                       </div>
                         <div className="space-y-1.5">
@@ -1524,9 +1508,6 @@ export default function Movimentacoes() {
                             <h2 className="text-sm font-semibold">
                               Localização
                             </h2>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              Informe onde o produto será movimentado
-                            </p>
                           </div>
                         </div>
 
@@ -1673,9 +1654,6 @@ export default function Movimentacoes() {
                 <section className="min-w-0 rounded-xl border bg-card p-3 shadow-sm">
                   <div className="mb-2">
                     <h2 className="text-sm font-semibold">Observações</h2>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Informações adicionais complementares sobre esta movimentação
-                    </p>
                   </div>
 
                   <div className="space-y-1.5">

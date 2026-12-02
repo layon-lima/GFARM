@@ -208,10 +208,7 @@ export default function Inventario() {
             <div className="flex flex-col gap-3 border-b bg-muted/20 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <h2 className="text-base font-semibold">Documentos de inventário</h2>
-                <p className="text-xs text-muted-foreground">
-                  Histórico, documentos em contagem e conferências finalizadas.
-                </p>
-              </div>
+                </div>
 
               <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
                 <div className="relative min-w-0 sm:w-[330px]">

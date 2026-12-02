@@ -107,15 +107,8 @@ export default function Dashboard() {
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">
             Pesquisa de Estoque
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Consulte produtos por qualquer informação cadastrada ou refine a busca com filtros sob demanda.
-          </p>
         </div>
 
-        <div className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{filtered.length}</span>{' '}
-          resultado(s)
-        </div>
       </header>
 
       <Card className="rounded-2xl border p-3 shadow-none">
@@ -146,9 +139,6 @@ export default function Dashboard() {
         <div className="flex flex-col gap-1 border-b bg-muted/15 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold">Produtos encontrados</h2>
-            <p className="text-xs text-muted-foreground">
-              A lista respeita a busca global e somente os filtros que você escolheu usar.
-            </p>
           </div>
           <span className="text-xs font-medium text-muted-foreground">
             {filtered.length} produto(s)
