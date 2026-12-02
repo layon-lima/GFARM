@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   FileText,
   Package,
-  PackagePlus,
   Plus,
   RotateCcw,
   Trash2,
@@ -26,7 +25,6 @@ import FornecedorCombobox from '@/components/FornecedorCombobox';
 import NfeImportButton from '@/components/NfeImportButton';
 import NfeDropZone from '@/components/NfeDropZone';
 import NfePreviewDialog from '@/components/NfePreviewDialog';
-import EntradaManualSaldoDesktop from '@/components/movimentacoes/EntradaManualSaldoDesktop';
 import CustoEntradaFields from '@/components/movimentacoes/CustoEntradaFields';
 import { calcularCustoEntrada, emptyCustoEntrada } from '@/lib/custoEntrada.mjs';
 import { formatMoeda } from '@/lib/format';
@@ -189,7 +187,6 @@ function InfoCell({
 export default function Movimentacoes() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(emptyForm);
-  const [modoEntradaManual, setModoEntradaManual] = useState(false);
 
   const { toast } = useToast();
   const { user } = useAuth();
@@ -529,8 +526,6 @@ export default function Movimentacoes() {
 
 
   function trocarTipo(tipo) {
-    setModoEntradaManual(false);
-
     setForm((atual) => ({
       ...atual,
       ...emptyCustoEntrada,
@@ -941,7 +936,7 @@ export default function Movimentacoes() {
   return (
     <NfeDropZone
       onDropFile={nfe.processFile}
-      disabled={nfe.importing || modoEntradaManual}
+      disabled={nfe.importing}
     >
       <div className="gfarm-movements w-full min-w-0 space-y-3 p-3 lg:px-4 xl:px-5">
         <Card className="border-border/70 p-3 shadow-sm">
@@ -951,7 +946,6 @@ export default function Movimentacoes() {
               Movimentos
             </h1>
 
-            {podeEntradaManualSaldo ? <Link to="/recebimentos-pendentes" className="mt-2 inline-flex items-center rounded-lg border bg-background px-3 py-2 text-sm font-medium hover:bg-muted">Recebimentos pendentes do Meus Controles</Link> : null}
           </header>
 
           <div className="flex flex-wrap gap-2">
@@ -966,8 +960,7 @@ export default function Movimentacoes() {
                   config.Icon;
 
                 const ativo =
-                  !modoEntradaManual
-                  && form.tipo === value;
+                  form.tipo === value;
 
                 return (
                   <button
@@ -993,36 +986,18 @@ export default function Movimentacoes() {
             )}
 
             {podeEntradaManualSaldo ? (
-              <button
-                type="button"
-                onClick={() => setModoEntradaManual(true)}
-                className={[
-                  'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors sm:px-4',
-                  modoEntradaManual
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'bg-background text-foreground hover:border-primary/30 hover:bg-primary/[0.04]',
-                ].join(' ')}
+              <Link
+                to="/recebimentos-pendentes"
+                className="inline-flex items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/30 hover:bg-primary/[0.04] sm:px-4"
               >
-                <PackagePlus className="h-4 w-4" />
-                <span>Entrada Manual</span>
-              </button>
+                <FileText className="h-4 w-4" />
+                <span>Recebimentos por controle</span>
+              </Link>
             ) : null}
           </div>
         </Card>
 
 
-        {modoEntradaManual ? (
-          <EntradaManualSaldoDesktop
-            produtos={produtos}
-            setores={setores}
-            depositos={depositos}
-            gavetas={gavetas}
-            onSuccess={() => {
-              load();
-              invalidateEstoque();
-            }}
-          />
-        ) : (
         <Card className="overflow-hidden border-border/70">
           <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 border-b p-3 lg:border-b-0 lg:border-r">
@@ -2060,7 +2035,6 @@ export default function Movimentacoes() {
             </aside>
           </div>
         </Card>
-        )}
 
 
         {nfe.preview && (
