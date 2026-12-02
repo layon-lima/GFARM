@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useState, useRef, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -13,6 +14,7 @@ export default function FornecedorCombobox({
   placeholder,
   id,
   className,
+  quickCreate = 'fornecedor',
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -29,7 +31,7 @@ export default function FornecedorCombobox({
     setOpen(false);
   }
 
-  return (
+  const content = (
     <Popover
       open={open}
       onOpenChange={(o) => {
@@ -87,4 +89,5 @@ export default function FornecedorCombobox({
       </PopoverContent>
     </Popover>
   );
+  return quickCreate ? <QuickCreateField config={quickCreate} text={query || value} onCreated={r => pick(r.nome)}>{content}</QuickCreateField> : content;
 }

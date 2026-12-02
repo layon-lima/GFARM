@@ -888,7 +888,7 @@ export default function MobileEntradaSaldo() {
               <Label>Depósito</Label>
 
               <SearchSelect
-                value={form.deposito_id || 'all'}
+                quickCreate={form.setor_id ? {type:'deposito', setorId:form.setor_id} : null} value={form.deposito_id || 'all'}
                 onChange={(value) =>
                   setCampo(
                     'deposito_id',

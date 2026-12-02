@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useState, useMemo, useEffect } from 'react';
 import { Fuel, Search, Clock, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -374,12 +375,12 @@ export default function Abastecimento() {
             <Card className="p-4 space-y-3">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
+                <QuickCreateField config={{type:"maquina", abastecimento:true}} text={buscaMaquina} onCreated={m => { setMaquinaSelecionada(m); setMaquinaId(m.id); setBuscaMaquina(""); }}><Input
                   className="pl-9"
                   placeholder="Buscar máquina por código ou nome…"
                   value={buscaMaquina}
                   onChange={(e) => setBuscaMaquina(e.target.value)}
-                />
+                /></QuickCreateField>
               </div>
               <div className="space-y-2 max-h-[55vh] overflow-y-auto scrollbar-thin">
                 {buscaMaquina.trim() === '' ? (

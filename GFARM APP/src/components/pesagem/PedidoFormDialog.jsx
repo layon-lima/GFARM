@@ -269,7 +269,7 @@ export default function PedidoFormDialog({
             <div className="space-y-1.5">
               <Label>Cliente *</Label>
               <SearchSelect
-                value={form.cliente_id}
+                quickCreate={'cliente'} value={form.cliente_id}
                 onChange={(value) =>
                   setForm((prev) => ({
                     ...prev,
@@ -290,7 +290,7 @@ export default function PedidoFormDialog({
             <div className="space-y-1.5">
               <Label>Produto de venda *</Label>
               <SearchSelect
-                value={form.produto_id}
+                quickCreate={{type: 'produto', venda: true}} value={form.produto_id}
                 onChange={(value) =>
                   setForm((prev) => ({
                     ...prev,

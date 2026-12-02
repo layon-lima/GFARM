@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useState, useRef, useMemo } from 'react';
 import { ChevronDown, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -16,6 +17,7 @@ export default function SearchSelect({
   className,
   disabled,
   multi = false,
+  quickCreate,
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -74,7 +76,7 @@ export default function SearchSelect({
 
   const showClear = multi ? selectedArr.length > 0 : Boolean(selectedSingle);
 
-  return (
+  const content = (
     <Popover
       open={open}
       onOpenChange={(o) => {
@@ -173,4 +175,7 @@ export default function SearchSelect({
       </PopoverContent>
     </Popover>
   );
+  if (!quickCreate || multi) return content;
+  const cfg = typeof quickCreate === 'string' ? { type: quickCreate } : quickCreate;
+  return <QuickCreateField config={cfg} disabled={disabled} text={query} onCreated={r => pick(cfg.valueKey ? r[cfg.valueKey] : r.id)}>{content}</QuickCreateField>;
 }

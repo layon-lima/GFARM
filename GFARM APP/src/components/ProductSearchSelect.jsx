@@ -1,9 +1,10 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { matchTerm } from '@/lib/estoqueFilters';
 
-export default function ProductSearchSelect({ produtos, maquinas, gavetas, value, onChange, placeholder }) {
+export default function ProductSearchSelect({ produtos, maquinas, gavetas, value, onChange, placeholder, quickCreate }) {
   const [busca, setBusca] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(-1);
@@ -72,7 +73,7 @@ export default function ProductSearchSelect({ produtos, maquinas, gavetas, value
 
   const displayValue = produtoSelecionado ? `${produtoSelecionado.codigo} — ${produtoSelecionado.nome}` : busca;
 
-  return (
+  const content = (
     <div className="relative" ref={containerRef}>
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none z-10" />
       <Input
@@ -122,4 +123,5 @@ export default function ProductSearchSelect({ produtos, maquinas, gavetas, value
       )}
     </div>
   );
+  return quickCreate ? <QuickCreateField config={quickCreate} text={busca} onCreated={handleSelect}>{content}</QuickCreateField> : content;
 }

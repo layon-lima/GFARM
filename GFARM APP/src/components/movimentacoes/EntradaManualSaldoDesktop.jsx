@@ -380,7 +380,7 @@ export default function EntradaManualSaldoDesktop({
               <div className="space-y-1.5">
                 <Label>Setor *</Label>
                 <SearchSelect
-                  value={form.setor_id}
+                  quickCreate={'setor'} value={form.setor_id}
                   onChange={(value) =>
                     setCampo(
                       'setor_id',
@@ -491,7 +491,7 @@ export default function EntradaManualSaldoDesktop({
               <div className="space-y-1.5">
                 <Label>Depósito *</Label>
                 <SearchSelect
-                  value={form.deposito_id}
+                  quickCreate={{type:'deposito', setorId: form.setor_id}} value={form.deposito_id}
                   onChange={(value) =>
                     setCampo(
                       'deposito_id',
@@ -521,7 +521,7 @@ export default function EntradaManualSaldoDesktop({
                   {gavetaObrigatoria ? ' *' : ''}
                 </Label>
                 <SearchSelect
-                  value={form.gaveta_id}
+                  quickCreate={form.deposito_id ? {type:'gaveta', depositoId: form.deposito_id} : null} value={form.gaveta_id}
                   onChange={(value) =>
                     setCampo(
                       'gaveta_id',

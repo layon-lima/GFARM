@@ -630,7 +630,7 @@ export default function InventarioConference({
                     <div className="space-y-1.5 md:col-span-2">
                       <Label>Depósito *</Label>
                       <SearchSelect
-                        value={criterios.deposito_id}
+                        quickCreate={'deposito'} value={criterios.deposito_id}
                         onChange={(value) => atualizarCriterio('deposito_id', value)}
                         allLabel="— Selecione o depósito —"
                         placeholder="Buscar depósito..."

@@ -652,7 +652,7 @@ export default function MobileInformeLavoura() {
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <Label>Lavoura</Label>
-                    <SearchSelect value={editando.lavoura_id}
+                    <SearchSelect quickCreate={'lavoura'} value={editando.lavoura_id}
                       onChange={(value) => setEditando((prev) => ({ ...prev, lavoura_id: value }))}
                       options={lavouras.map((l) => ({ value: l.id, label: l.nome }))}
                       allLabel="Selecionar lavoura" />

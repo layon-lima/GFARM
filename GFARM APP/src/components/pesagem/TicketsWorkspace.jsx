@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -2291,7 +2292,7 @@ export default function TicketsWorkspace({
                     />
                   ) : (
                     <SearchSelect
-                      value={form.motorista || 'all'}
+                      quickCreate={{type: 'motorista', valueKey: 'nome'}} value={form.motorista || 'all'}
                       onChange={(value) =>
                         setForm((prev) => ({
                           ...prev,
@@ -2314,7 +2315,7 @@ export default function TicketsWorkspace({
 
                 <div className="order-2 min-w-0 space-y-1.5 lg:col-span-2">
                   <Label>Placa *</Label>
-                  <Input
+                  <QuickCreateField config="veiculo" disabled={!!ticketAtivo} text={form.placa} onCreated={r => setForm(prev => ({...prev, placa: r.placa}))}><Input
                     value={
                       ticketAtivo
                         ? formatPlaca(ticketAtivo.placa)
@@ -2329,7 +2330,7 @@ export default function TicketsWorkspace({
                     }
                     placeholder="ABC1D23"
                     className={ticketAtivo ? 'bg-muted/30' : ''}
-                  />
+                  /></QuickCreateField>
 
                   {!ticketAtivo && taraSugerida && podeDigitar && (
                     <button
@@ -2477,7 +2478,7 @@ export default function TicketsWorkspace({
                         />
                       ) : (
                         <SearchSelect
-                          value={form.cliente_id || 'all'}
+                          quickCreate={tipoAtual === 'compra' ? 'fornecedor' : 'cliente'} value={form.cliente_id || 'all'}
                           onChange={(value) =>
                             setForm((prev) => ({
                               ...prev,
@@ -2514,7 +2515,7 @@ export default function TicketsWorkspace({
                         />
                       ) : (
                         <SearchSelect
-                          value={form.produto_id || 'all'}
+                          quickCreate={'produto'} value={form.produto_id || 'all'}
                           onChange={(value) =>
                             setForm((prev) => ({
                               ...prev,

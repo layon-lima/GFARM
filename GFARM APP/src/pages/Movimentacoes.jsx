@@ -1262,6 +1262,7 @@ export default function Movimentacoes() {
                           </Label>
 
                           <ProductSearchSelect
+                            quickCreate={form.tipo === 'entrada' ? 'produto' : null}
                             produtos={produtos}
                             maquinas={maquinas}
                             gavetas={gavetas}
@@ -1434,7 +1435,7 @@ export default function Movimentacoes() {
                             </Label>
 
                             <SearchSelect
-                              value={form.deposito_destino_id}
+                              quickCreate={'deposito'} value={form.deposito_destino_id}
                               onChange={(v) =>
                                 setForm({
                                   ...form,
@@ -1466,7 +1467,7 @@ export default function Movimentacoes() {
                             </Label>
 
                             <SearchSelect
-                              value={form.gaveta_destino_id}
+                              quickCreate={{type: 'gaveta', depositoId: form.deposito_destino_id}} value={form.gaveta_destino_id}
                               onChange={(v) =>
                                 setForm({
                                   ...form,
@@ -1518,7 +1519,7 @@ export default function Movimentacoes() {
                             </Label>
 
                             <SearchSelect
-                              value={form.deposito_id}
+                              quickCreate={form.tipo === 'entrada' ? 'deposito' : null} value={form.deposito_id}
                               onChange={(v) =>
                                 setForm({
                                   ...form,
@@ -1562,7 +1563,7 @@ export default function Movimentacoes() {
                             </Label>
 
                             <SearchSelect
-                              value={form.gaveta_id}
+                              quickCreate={form.tipo === 'entrada' && form.deposito_id ? {type: 'gaveta', depositoId: form.deposito_id} : null} value={form.gaveta_id}
                               onChange={(v) =>
                                 setForm({
                                   ...form,

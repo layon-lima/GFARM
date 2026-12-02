@@ -257,7 +257,7 @@ export default function OsAplicacaoForm({ open, onOpenChange, onSaved, culturas,
             <div className="space-y-1.5">
               <Label>Cultura *</Label>
               <SearchSelect
-                value={form.cultura_id}
+                quickCreate={'cultura'} value={form.cultura_id}
                 onChange={(v) => setForm({ ...form, cultura_id: v === 'all' ? '' : v })}
                 allLabel="— Selecione —"
                 placeholder="Buscar cultura..."
@@ -267,7 +267,7 @@ export default function OsAplicacaoForm({ open, onOpenChange, onSaved, culturas,
             <div className="space-y-1.5">
               <Label>Ano Safra *</Label>
               <SearchSelect
-                value={form.ano_safra}
+                quickCreate={{type:'safra', valueKey:'nome'}} value={form.ano_safra}
                 onChange={(v) => setForm({ ...form, ano_safra: v === 'all' ? '' : v })}
                 allLabel="— Selecione —"
                 placeholder="Buscar ano safra..."
@@ -280,7 +280,7 @@ export default function OsAplicacaoForm({ open, onOpenChange, onSaved, culturas,
             <div className="space-y-1.5">
               <Label>Lavoura *</Label>
               <SearchSelect
-                value={form.lavoura_id}
+                quickCreate={'lavoura'} value={form.lavoura_id}
                 onChange={(v) => setForm({ ...form, lavoura_id: v === 'all' ? '' : v })}
                 allLabel="— Selecione —"
                 placeholder="Buscar lavoura..."

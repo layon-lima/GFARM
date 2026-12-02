@@ -282,7 +282,7 @@ export default function ProductForm({ open, onOpenChange, produto, setores, depo
                 <div className="produto-field">
                   <Label>Categoria / Setor *</Label>
                   <SearchSelect
-                    value={form.setor_id}
+                    quickCreate={'setor'} value={form.setor_id}
                     onChange={(v) => set('setor_id', v === 'all' ? '' : v)}
                     allLabel="— Nenhum —"
                     placeholder="Selecione o setor"
@@ -336,7 +336,7 @@ export default function ProductForm({ open, onOpenChange, produto, setores, depo
                 <div className="produto-field">
                   <Label>Depósito Padrão</Label>
                   <SearchSelect
-                    value={form.deposito_id}
+                    quickCreate={'deposito'} value={form.deposito_id}
                     onChange={(v) => set('deposito_id', v === 'all' ? '' : v)}
                     allLabel="— Nenhum —"
                     placeholder="Selecione o depósito"
@@ -347,7 +347,7 @@ export default function ProductForm({ open, onOpenChange, produto, setores, depo
                 <div className="produto-field">
                   <Label>Gaveta / Local Padrão</Label>
                   <SearchSelect
-                    value={form.gaveta_id}
+                    quickCreate={form.deposito_id ? {type: 'gaveta', depositoId: form.deposito_id} : null} value={form.gaveta_id}
                     onChange={(v) => set('gaveta_id', v === 'all' ? '' : v)}
                     allLabel="— Nenhum —"
                     placeholder="Selecione a gaveta / local"
@@ -358,7 +358,7 @@ export default function ProductForm({ open, onOpenChange, produto, setores, depo
                 <div className="produto-field">
                   <Label>Máquina / Etiqueta</Label>
                   <SearchSelect
-                    value={form.maquina_id}
+                    quickCreate={'maquina'} value={form.maquina_id}
                     onChange={(v) => set('maquina_id', v === 'all' ? '' : v)}
                     allLabel="— Nenhuma —"
                     placeholder="Selecione a máquina"

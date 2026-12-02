@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useState, useMemo } from 'react';
 import { Scale, X, ShoppingCart, Sprout, Truck, ArrowLeftRight, Search } from 'lucide-react';
 import PesoDisplay from '@/components/pesagem/PesoDisplay';
@@ -286,7 +287,7 @@ export default function AberturaTicketDialog({ open, onClose, onReload, tickets,
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1 sm:col-span-2">
                   <Label className="text-xs">Motorista *</Label>
-                  <Input value={form.motorista} onChange={(e) => setForm({ ...form, motorista: e.target.value })} list="motoristas-list-dlg" placeholder="Selecione um motorista cadastrado" required />
+                  <QuickCreateField config="motorista" text={form.motorista} onCreated={r => setForm(prev => ({...prev, motorista: r.nome}))}><Input value={form.motorista} onChange={(e) => setForm({ ...form, motorista: e.target.value })} list="motoristas-list-dlg" placeholder="Selecione um motorista cadastrado" required /></QuickCreateField>
                   <datalist id="motoristas-list-dlg">
                     {motoristas.map((m) => (
                       <option key={m.id} value={m.nome} />
@@ -298,7 +299,7 @@ export default function AberturaTicketDialog({ open, onClose, onReload, tickets,
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Placa *</Label>
-                  <Input value={form.placa} onChange={(e) => setForm({ ...form, placa: e.target.value.toUpperCase() })} placeholder="ABC1D23" required />
+                  <QuickCreateField config="veiculo" text={form.placa} onCreated={r => setForm(prev => ({...prev, placa: r.placa}))}><Input value={form.placa} onChange={(e) => setForm({ ...form, placa: e.target.value.toUpperCase() })} placeholder="ABC1D23" required /></QuickCreateField>
                 </div>
                 {taraSugerida && !form.peso && (
                   <div className="sm:col-span-2 flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
@@ -315,7 +316,7 @@ export default function AberturaTicketDialog({ open, onClose, onReload, tickets,
                     <div className="space-y-1 sm:col-span-2">
                       <Label className="text-xs">{form.tipo === 'compra' ? 'Fornecedor' : 'Cliente'}</Label>
                       <SearchSelect
-                        value={form.cliente_id}
+                        quickCreate={form.tipo === 'compra' ? 'fornecedor' : 'cliente'} value={form.cliente_id}
                         onChange={(v) => setForm({ ...form, cliente_id: v })}
                         placeholder={form.tipo === 'compra' ? 'Buscar fornecedor...' : 'Buscar cliente...'}
                         options={clientes.map((c) => ({ value: c.id, label: c.nome }))}
@@ -324,7 +325,7 @@ export default function AberturaTicketDialog({ open, onClose, onReload, tickets,
                     <div className="space-y-1 sm:col-span-2">
                       <Label className="text-xs">Produto *</Label>
                       <SearchSelect
-                        value={form.produto_id}
+                        quickCreate={{type: 'produto', venda: form.tipo === 'venda'}} value={form.produto_id}
                         onChange={(v) => setForm({ ...form, produto_id: v })}
                         placeholder="Buscar produto..."
                         options={produtos.map((p) => ({ value: p.id, label: p.nome }))}
@@ -333,7 +334,7 @@ export default function AberturaTicketDialog({ open, onClose, onReload, tickets,
                     <div className="space-y-1 sm:col-span-2">
                       <Label className="text-xs">Transportadora *</Label>
                       <SearchSelect
-                        value={form.transportadora_id}
+                        quickCreate={'transportadora'} value={form.transportadora_id}
                         onChange={(v) => setForm({ ...form, transportadora_id: v })}
                         placeholder="Buscar transportadora..."
                         options={transportadoras.map((t) => ({ value: t.id, label: t.nome }))}
