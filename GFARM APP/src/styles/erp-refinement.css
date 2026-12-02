@@ -106,7 +106,7 @@
   .gfarm-movements form section > .flex.items-start { align-items: center; }
   .gfarm-movements form section > .flex > .rounded-full { width: 1.375rem; height: 1.375rem; font-size: .6875rem; }
   .gfarm-movements aside .rounded-xl.border.bg-card { padding: .625rem; }
-  .gfarm-movements aside .lg\\:sticky { top: .625rem; }
+  .gfarm-movements aside [class~="lg:sticky"] { top: .625rem; }
 }
 @media screen and (min-width: 1024px) {
   .top-nav { min-height: 50px; padding-block: .25rem; }
@@ -139,4 +139,118 @@
     backdrop-filter: none;
   }
   .mobile-bottom-nav--v5 { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+}
+
+/* GFARM Liquid Glass V2 — more visible optical depth, same theme and density.
+ * Use gradients and translucent paint for ordinary surfaces, not backdrop-filter
+ * on every card: filters create containing blocks and can trap fixed controls.
+ */
+@media screen {
+  :root {
+    --gf-glass-page: radial-gradient(ellipse at 88% 0%, hsl(var(--primary) / .15), transparent 52%),
+      radial-gradient(ellipse at 5% 90%, hsl(var(--primary) / .085), transparent 58%),
+      linear-gradient(145deg, hsl(var(--background)), hsl(var(--secondary)));
+    --gf-glass-edge: color-mix(in srgb, hsl(var(--border)) 74%, hsl(var(--primary)) 26%);
+    --gf-glass-fill: linear-gradient(150deg, hsl(var(--surface) / .94), hsl(var(--surface) / .69));
+    --gf-glass-inner: linear-gradient(145deg, hsl(var(--surface) / .88), hsl(var(--secondary) / .57));
+    --gf-glass-toolbar: linear-gradient(155deg, hsl(var(--surface) / .91), hsl(var(--surface) / .68));
+    --gf-glass-modal: linear-gradient(150deg, hsl(var(--surface) / .98), hsl(var(--secondary) / .93));
+    --gf-glass-rim: inset 0 1px 0 rgb(255 255 255 / .94), inset 1px 0 0 rgb(255 255 255 / .38);
+    --gf-glass-shadow: var(--gf-glass-rim), 0 5px 18px hsl(var(--shadow) / .085), 0 1px 3px hsl(var(--shadow) / .055);
+    --gf-glass-overlay: hsl(var(--foreground) / .30);
+  }
+  html[data-erp-mode="dark"] {
+    --gf-glass-page: radial-gradient(ellipse at 90% 0%, hsl(var(--primary) / .12), transparent 54%),
+      radial-gradient(ellipse at 5% 90%, hsl(var(--primary) / .065), transparent 58%),
+      linear-gradient(145deg, hsl(var(--background)), hsl(var(--secondary)));
+    --gf-glass-edge: color-mix(in srgb, hsl(var(--border)) 80%, hsl(var(--primary)) 20%);
+    --gf-glass-fill: linear-gradient(150deg, hsl(var(--surface) / .96), hsl(var(--surface) / .78));
+    --gf-glass-inner: linear-gradient(145deg, hsl(var(--surface) / .93), hsl(var(--secondary) / .74));
+    --gf-glass-toolbar: linear-gradient(150deg, hsl(var(--surface) / .95), hsl(var(--secondary) / .82));
+    --gf-glass-modal: linear-gradient(150deg, hsl(var(--surface) / .98), hsl(var(--secondary) / .96));
+    --gf-glass-rim: inset 0 1px 0 rgb(255 255 255 / .10), inset 1px 0 0 rgb(255 255 255 / .035);
+    --gf-glass-shadow: var(--gf-glass-rim), 0 5px 18px rgb(0 0 0 / .23), 0 1px 3px rgb(0 0 0 / .15);
+    --gf-glass-overlay: rgb(0 0 0 / .58);
+  }
+  /* The overlay is an independent portal sibling, not an ancestor of inputs. */
+  .gfarm-glass-overlay {
+    background-color: var(--gf-glass-overlay);
+    -webkit-backdrop-filter: blur(7px) saturate(1.08);
+    backdrop-filter: blur(7px) saturate(1.08);
+  }
+  :is([role="dialog"], [role="alertdialog"]).glass-tinted:not(.inset-0) {
+    background: var(--gf-glass-modal);
+    border-color: var(--gf-glass-edge);
+    box-shadow: var(--gf-glass-rim), var(--gf-refined-raised);
+  }
+}
+@media screen and (min-width: 768px) {
+  .erp-compact-workspace { background: var(--gf-glass-page); }
+  .erp-compact-workspace :is(.glass-tinted, .glass-clear, .border.bg-card, .cadastros-content-card, .cadastro-table-card) {
+    background: var(--gf-glass-fill);
+    border-color: var(--gf-glass-edge);
+    box-shadow: var(--gf-glass-shadow);
+  }
+  .erp-compact-workspace :is(.glass-tinted, .border.bg-card) :is(.glass-tinted, .border.bg-card) {
+    background: var(--gf-glass-inner);
+    box-shadow: var(--gf-glass-rim);
+  }
+  /* Filter strips and the movement action bar have a distinct glass plane. */
+  .erp-compact-workspace :is(.gfarm-movements > .glass-tinted:first-child, .cadastros-tabs-panel, .gfarm-glass-filter) {
+    background: var(--gf-glass-toolbar);
+    box-shadow: var(--gf-glass-shadow);
+  }
+  .erp-compact-workspace .gfarm-movements aside {
+    background: linear-gradient(160deg, hsl(var(--secondary) / .65), hsl(var(--surface) / .22));
+  }
+  .erp-compact-workspace :is(.glass-input, .glass-pill) {
+    border-color: var(--gf-glass-edge);
+    box-shadow: var(--gf-glass-rim);
+  }
+  .erp-compact-workspace .glass-input {
+    background-color: hsl(var(--surface) / .90);
+  }
+  .erp-compact-workspace .glass-pill {
+    background: var(--gf-glass-toolbar);
+  }
+  .erp-compact-workspace .glass-pill:hover { background: hsl(var(--secondary)); }
+  /* Keep data tables readable and preserve selected / semantic row colors. */
+  .erp-compact-workspace table > thead {
+    background: linear-gradient(180deg, hsl(var(--secondary)), hsl(var(--muted)));
+  }
+  .top-nav__item.is-active {
+    outline: 1px solid rgb(255 255 255 / .20);
+    outline-offset: -1px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), 0 3px 9px rgb(0 0 0 / .17);
+  }
+  .top-nav__user-menu {
+    background: var(--gf-glass-modal);
+    border-color: var(--gf-glass-edge);
+    box-shadow: var(--gf-glass-rim), var(--gf-refined-raised);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  /* Popover lists stay opaque, including nested ones inside a glass card. */
+  .erp-compact-workspace :is([role="listbox"], [role="menu"]).glass-tinted,
+  .erp-compact-workspace [data-radix-popper-content-wrapper] .glass-tinted,
+  .glass-tinted:is([role="listbox"], [role="menu"]) {
+    background: hsl(var(--popover));
+    box-shadow: var(--gf-refined-raised);
+  }
+}
+@media screen and (max-width: 767px) {
+  /* Mobile retains its original green identity and touch geometry. */
+  .mobile-app-shell {
+    --glass-shadow: inset 0 1px rgb(255 255 255 / .9), 0 5px 17px rgba(19, 76, 53, .09);
+  }
+  .mobile-app-content :is(.rounded-2xl.border.bg-card, .rounded-xl.border.bg-card, .rounded-2xl.border.bg-white, .rounded-xl.border.bg-white) {
+    background: linear-gradient(145deg, rgb(255 255 255 / .93), rgb(249 255 251 / .72));
+    border-color: rgba(163, 204, 182, .48);
+    box-shadow: var(--glass-shadow);
+  }
+  .mobile-bottom-nav--v5 { -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); }
+  html[data-erp-mode="dark"] .mobile-app-content :is(.rounded-2xl.border.bg-card, .rounded-xl.border.bg-card, .rounded-2xl.border.bg-white, .rounded-xl.border.bg-white) {
+    /* Respect the existing mobile palette rather than recoloring hard-coded text. */
+    background: var(--glass-bg);
+  }
 }

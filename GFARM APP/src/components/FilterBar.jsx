@@ -374,7 +374,7 @@ export default function FilterBar({
       </div>
 
       {visiveis.length > 0 && (
-        <div className="flex flex-wrap gap-2 rounded-xl border bg-card p-2.5">
+        <div className="gfarm-glass-filter flex flex-wrap gap-2 rounded-xl border bg-card p-2.5">
           {visiveis.map((key) => {
             const campo = CAMPOS.find((item) => item.key === key);
             if (!campo) return null;
