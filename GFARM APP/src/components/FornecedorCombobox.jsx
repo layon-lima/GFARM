@@ -19,6 +19,7 @@ export default function FornecedorCombobox({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const inputRef = useRef(null);
+  const lastQuery = useRef('');
 
   const filtered = useMemo(() => {
     const q = (query || '').toLowerCase().trim();
@@ -27,6 +28,7 @@ export default function FornecedorCombobox({
   }, [suggestions, query]);
 
   function pick(s) {
+    lastQuery.current = '';
     onChange(s);
     setOpen(false);
   }
@@ -62,7 +64,7 @@ export default function FornecedorCombobox({
           <Input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { lastQuery.current = e.target.value; setQuery(e.target.value); }}
             placeholder="Buscar fornecedor..."
             className="h-8 text-sm"
           />
@@ -89,5 +91,5 @@ export default function FornecedorCombobox({
       </PopoverContent>
     </Popover>
   );
-  return quickCreate ? <QuickCreateField config={quickCreate} text={query || value} onCreated={r => pick(r.nome)}>{content}</QuickCreateField> : content;
+  return quickCreate ? <QuickCreateField config={quickCreate} text={lastQuery.current || query || value} onCreated={r => pick(r.nome)}>{content}</QuickCreateField> : content;
 }

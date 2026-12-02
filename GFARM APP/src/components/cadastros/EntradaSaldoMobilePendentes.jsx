@@ -349,7 +349,7 @@ export default function EntradaSaldoMobilePendentes({
                   <div className="space-y-1">
                     <Label>Setor</Label>
                     <SearchSelect
-                      value={dados.setor_id || 'all'}
+                      quickCreate={'setor'} value={dados.setor_id || 'all'}
                       onChange={(value) => setField(item.id, 'setor_id', value === 'all' ? '' : value)}
                       allLabel="Selecione…"
                       placeholder="Selecione…"
@@ -362,7 +362,7 @@ export default function EntradaSaldoMobilePendentes({
                   <div className="space-y-1">
                     <Label>Depósito</Label>
                     <SearchSelect
-                      value={dados.deposito_id || 'all'}
+                      quickCreate={dados.setor_id ? {type:'deposito',setorId:dados.setor_id} : null} value={dados.deposito_id || 'all'}
                       onChange={(value) => setField(item.id, 'deposito_id', value === 'all' ? '' : value)}
                       allLabel="Selecione…"
                       placeholder="Selecione…"
@@ -376,7 +376,7 @@ export default function EntradaSaldoMobilePendentes({
                     </Label>
                     {gavetasLocal.length > 0 ? (
                       <SearchSelect
-                        value={dados.gaveta_id || 'all'}
+                        quickCreate={dados.deposito_id ? {type:'gaveta',depositoId:dados.deposito_id} : null} value={dados.gaveta_id || 'all'}
                         onChange={(value) => setField(item.id, 'gaveta_id', value === 'all' ? '' : value)}
                         allLabel="Selecione…"
                         placeholder="Selecione…"

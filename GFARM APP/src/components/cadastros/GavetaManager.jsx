@@ -245,7 +245,7 @@ export default function GavetaManager() {
             <div className="space-y-1.5">
               <Label>Depósito</Label>
               <SearchSelect
-                value={form.deposito_id || 'all'}
+                quickCreate={'deposito'} value={form.deposito_id || 'all'}
                 onChange={(value) => setForm({ ...form, deposito_id: value === 'all' ? '' : value })}
                 allLabel="— Nenhum depósito —"
                 placeholder="Buscar depósito..."

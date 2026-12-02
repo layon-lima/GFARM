@@ -1435,7 +1435,7 @@ export default function Movimentacoes() {
                             </Label>
 
                             <SearchSelect
-                              quickCreate={'deposito'} value={form.deposito_destino_id}
+                              quickCreate={{type:'deposito', setorId: produtoSelecionado?.setor_id, excludedId: form.deposito_origem_id}} value={form.deposito_destino_id}
                               onChange={(v) =>
                                 setForm({
                                   ...form,
@@ -1519,7 +1519,7 @@ export default function Movimentacoes() {
                             </Label>
 
                             <SearchSelect
-                              quickCreate={form.tipo === 'entrada' ? 'deposito' : null} value={form.deposito_id}
+                              quickCreate={form.tipo === 'entrada' ? {type:'deposito', setorId: produtoSelecionado?.setor_id} : null} value={form.deposito_id}
                               onChange={(v) =>
                                 setForm({
                                   ...form,

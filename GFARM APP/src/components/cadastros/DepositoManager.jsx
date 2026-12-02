@@ -161,7 +161,7 @@ export default function DepositoManager() {
               <div className="space-y-1.5">
                 <Label>Setor</Label>
                 <SearchSelect
-                  value={form.setor_id || 'all'}
+                  quickCreate={'setor'} value={form.setor_id || 'all'}
                   onChange={(value) => setForm({ ...form, setor_id: value === 'all' ? '' : value })}
                   allLabel="— Nenhum setor —"
                   placeholder="Buscar setor..."

@@ -22,6 +22,7 @@ export default function SearchSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const inputRef = useRef(null);
+  const lastQuery = useRef('');
 
   const selectedArr = multi ? (Array.isArray(value) ? value : value ? [value] : []) : [];
   const selectedSingle = !multi ? options.find((o) => o.value === value) : null;
@@ -34,6 +35,7 @@ export default function SearchSelect({
   }, [options, query]);
 
   function pick(v) {
+    lastQuery.current = '';
     if (!multi) {
       onChange(v);
       setOpen(false);
@@ -52,6 +54,7 @@ export default function SearchSelect({
   }
 
   function clear(e) {
+    lastQuery.current = '';
     e.stopPropagation();
     if (!multi) {
       onChange(allLabel ? 'all' : '');
@@ -119,7 +122,7 @@ export default function SearchSelect({
           <Input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { lastQuery.current = e.target.value; setQuery(e.target.value); }}
             placeholder="Buscar..."
             className="h-8 text-sm"
           />
@@ -177,5 +180,5 @@ export default function SearchSelect({
   );
   if (!quickCreate || multi) return content;
   const cfg = typeof quickCreate === 'string' ? { type: quickCreate } : quickCreate;
-  return <QuickCreateField config={cfg} disabled={disabled} text={query} onCreated={r => pick(cfg.valueKey ? r[cfg.valueKey] : r.id)}>{content}</QuickCreateField>;
+  return <QuickCreateField config={cfg} disabled={disabled} text={query || lastQuery.current} onCreated={r => pick(cfg.valueKey ? r[cfg.valueKey] : r.id)}>{content}</QuickCreateField>;
 }

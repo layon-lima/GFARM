@@ -97,6 +97,7 @@ export default function SetorMovimentacaoForm({ setor, produtos, maquinas, gavet
         <div className="space-y-1.5">
           <Label>Produto *</Label>
           <ProductSearchSelect
+            quickCreate={form.tipo === 'entrada' ? {type:'produto', setorId:setor.id} : null}
             produtos={produtosSetor}
             maquinas={maquinas}
             gavetas={gavetas}
@@ -134,7 +135,7 @@ export default function SetorMovimentacaoForm({ setor, produtos, maquinas, gavet
           <div className="space-y-1.5">
             <Label>Depósito *</Label>
             <SearchSelect
-              value={form.deposito_id}
+              quickCreate={form.tipo === 'entrada' ? {type:'deposito',setorId:setor.id} : null} value={form.deposito_id}
               onChange={(v) => setForm({ ...form, deposito_id: v === 'all' ? '' : v, gaveta_id: '' })}
               allLabel={form.tipo === 'saida' ? '— Sem saldo —' : '— Nenhum —'}
               placeholder="Buscar depósito..."
@@ -145,7 +146,7 @@ export default function SetorMovimentacaoForm({ setor, produtos, maquinas, gavet
           <div className="space-y-1.5">
             <Label>Gaveta <span className="text-xs font-normal text-muted-foreground">(opcional)</span></Label>
             <SearchSelect
-              value={form.gaveta_id}
+              quickCreate={form.tipo === 'entrada' && form.deposito_id ? {type:'gaveta',depositoId:form.deposito_id} : null} value={form.gaveta_id}
               onChange={(v) => setForm({ ...form, gaveta_id: v === 'all' ? '' : v })}
               allLabel="— Nenhum —"
               placeholder="Buscar gaveta..."

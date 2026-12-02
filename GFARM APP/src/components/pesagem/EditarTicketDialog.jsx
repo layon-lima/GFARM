@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useState, useEffect, useMemo } from 'react';
 import { Loader2, Save, Lock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -166,11 +167,11 @@ export default function EditarTicketDialog({ ticket, pedidos = [], pessoas = [],
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1 sm:col-span-2">
               <Label className="text-xs">Motorista *</Label>
-              <Input value={form.motorista || ''} onChange={(e) => setField('motorista', e.target.value)} />
+              <QuickCreateField config="motorista" text={form.motorista} onCreated={r => setField('motorista',r.nome)}><Input value={form.motorista || ''} onChange={(e) => setField('motorista', e.target.value)} /></QuickCreateField>
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Placa *</Label>
-              <Input value={form.placa || ''} onChange={(e) => setField('placa', e.target.value.toUpperCase())} />
+              <QuickCreateField config="veiculo" text={form.placa} onCreated={r => setField('placa',r.placa)}><Input value={form.placa || ''} onChange={(e) => setField('placa', e.target.value.toUpperCase())} /></QuickCreateField>
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Origem</Label>
@@ -185,15 +186,15 @@ export default function EditarTicketDialog({ ticket, pedidos = [], pessoas = [],
               <>
                 <div className="space-y-1 sm:col-span-2">
                   <Label className="text-xs">Produto</Label>
-                  <SearchSelect value={form.produto_id} onChange={(v) => setField('produto_id', v)} placeholder="Buscar produto..." options={produtos.map((p) => ({ value: p.id, label: p.nome }))} />
+                  <SearchSelect quickCreate={'produto'} value={form.produto_id} onChange={(v) => setField('produto_id', v)} placeholder="Buscar produto..." options={produtos.map((p) => ({ value: p.id, label: p.nome }))} />
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label className="text-xs">{ticket.tipo === 'compra' ? 'Fornecedor' : 'Cliente'}</Label>
-                  <SearchSelect value={form.cliente_id} onChange={(v) => setField('cliente_id', v)} placeholder={ticket.tipo === 'compra' ? 'Buscar fornecedor...' : 'Buscar cliente...'} options={clientes.map((c) => ({ value: c.id, label: c.nome }))} />
+                  <SearchSelect quickCreate={ticket.tipo === 'compra' ? 'fornecedor' : 'cliente'} value={form.cliente_id} onChange={(v) => setField('cliente_id', v)} placeholder={ticket.tipo === 'compra' ? 'Buscar fornecedor...' : 'Buscar cliente...'} options={clientes.map((c) => ({ value: c.id, label: c.nome }))} />
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label className="text-xs">Transportadora</Label>
-                  <SearchSelect value={form.transportadora_id} onChange={(v) => setField('transportadora_id', v)} placeholder="Buscar transportadora..." options={transportadoras.map((tt) => ({ value: tt.id, label: tt.nome }))} />
+                  <SearchSelect quickCreate={'transportadora'} value={form.transportadora_id} onChange={(v) => setField('transportadora_id', v)} placeholder="Buscar transportadora..." options={transportadoras.map((tt) => ({ value: tt.id, label: tt.nome }))} />
                 </div>
               </>
             )}

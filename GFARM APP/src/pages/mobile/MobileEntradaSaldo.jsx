@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Navigate,
@@ -888,7 +889,7 @@ export default function MobileEntradaSaldo() {
               <Label>Depósito</Label>
 
               <SearchSelect
-                quickCreate={form.setor_id ? {type:'deposito', setorId:form.setor_id} : null} value={form.deposito_id || 'all'}
+                quickCreate={setorSelecionado ? {type:'deposito', setorId:setorSelecionado.id} : null} value={form.deposito_id || 'all'}
                 onChange={(value) =>
                   setCampo(
                     'deposito_id',
@@ -926,7 +927,7 @@ export default function MobileEntradaSaldo() {
                   </span>
                 </div>
 
-                <GavetaExactSearch
+                <QuickCreateField config={{type:'gaveta',depositoId:form.deposito_id}} onCreated={r => setCampo('gaveta_id',r.id)}><GavetaExactSearch
                   value={form.gaveta_id}
                   onChange={(value) =>
                     setCampo(
@@ -935,7 +936,7 @@ export default function MobileEntradaSaldo() {
                     )
                   }
                   options={gavetasDoDeposito}
-                />
+                /></QuickCreateField>
 
                 <p className="text-[11px] leading-4 text-muted-foreground">
                   Digite o número exato. Ex.: 1 ou 01 → GAVETA 01; 10 → somente GAVETA 10.

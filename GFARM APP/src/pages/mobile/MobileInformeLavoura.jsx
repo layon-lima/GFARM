@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
@@ -564,8 +565,8 @@ export default function MobileInformeLavoura() {
             <section className="space-y-2">
               <div className="relative">
                 <Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-                <Input className="h-11 rounded-xl pl-9" placeholder="Pesquisar lavoura..."
-                  value={busca} onChange={(event) => setBusca(event.target.value)} />
+                <QuickCreateField config={{type:'lavoura',onRefresh:carregar}} text={busca} onCreated={r => setForm(prev => ({...prev,lavoura_id:r.id}))}><Input className="h-11 rounded-xl pl-9" placeholder="Pesquisar lavoura..."
+                  value={busca} onChange={(event) => setBusca(event.target.value)} /></QuickCreateField>
               </div>
               <div className="mobile-informe-lavouras">
                 {lavourasFiltradas.map((lavoura) => (
@@ -652,7 +653,7 @@ export default function MobileInformeLavoura() {
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <Label>Lavoura</Label>
-                    <SearchSelect quickCreate={'lavoura'} value={editando.lavoura_id}
+                    <SearchSelect quickCreate={{type:'lavoura',onRefresh:carregar}} value={editando.lavoura_id}
                       onChange={(value) => setEditando((prev) => ({ ...prev, lavoura_id: value }))}
                       options={lavouras.map((l) => ({ value: l.id, label: l.nome }))}
                       allLabel="Selecionar lavoura" />

@@ -634,7 +634,7 @@ export default function VeiculosManager() {
                   </div>
 
                   <SearchSelect
-                    value={form.transportadora_id}
+                    quickCreate={'transportadora'} value={form.transportadora_id}
                     onChange={(value) =>
                       atualizar(
                         'transportadora_id',
@@ -668,7 +668,7 @@ export default function VeiculosManager() {
                   </div>
 
                   <SearchSelect
-                    value={form.motorista_id}
+                    quickCreate={'motorista'} value={form.motorista_id}
                     onChange={(value) =>
                       atualizar(
                         'motorista_id',

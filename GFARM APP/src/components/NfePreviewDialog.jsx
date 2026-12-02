@@ -264,7 +264,7 @@ export default function NfePreviewDialog({ open, nfeInfo, items, produtos, setor
                     </TableCell>
                     <TableCell>
                       <SearchSelect
-                        value={item.deposito_id}
+                        quickCreate={'deposito'} value={item.deposito_id}
                         onChange={(v) => handleDepositoChange(idx, v)}
                         allLabel="— Selecione —"
                         placeholder="Buscar depósito..."
@@ -286,7 +286,7 @@ export default function NfePreviewDialog({ open, nfeInfo, items, produtos, setor
                     </TableCell>
                     <TableCell>
                       <SearchSelect
-                        value={item.gaveta_id}
+                        quickCreate={item.deposito_id ? {type:'gaveta', depositoId:item.deposito_id} : null} value={item.gaveta_id}
                         onChange={(v) => updateRow(idx, 'gaveta_id', v === 'all' ? '' : v)}
                         allLabel="— Nenhuma —"
                         placeholder="Buscar gaveta..."
@@ -326,7 +326,7 @@ export default function NfePreviewDialog({ open, nfeInfo, items, produtos, setor
                           <div className="space-y-1">
                             <Label className="text-xs">Setor *</Label>
                             <SearchSelect
-                              value={item.novo_setor_id}
+                              quickCreate={'setor'} value={item.novo_setor_id}
                               onChange={(v) => updateRow(idx, 'novo_setor_id', v === 'all' ? '' : v)}
                               allLabel="— Nenhum —"
                               placeholder="Buscar setor..."

@@ -373,7 +373,7 @@ export default function CadastroRapidoPesagem({ onIrTickets, onReload, onCadastr
                 <div className="space-y-1">
                   <Label>Motorista habitual (opcional)</Label>
                   <SearchSelect
-                    value={veiculoForm.motorista_id}
+                    quickCreate={'motorista'} value={veiculoForm.motorista_id}
                     onChange={(id) => setVeiculoForm((atual) => ({ ...atual, motorista_id: id }))}
                     options={motoristas.map((p) => ({ value: p.id, label: p.nome }))}
                     placeholder="Selecionar motorista"
@@ -382,7 +382,7 @@ export default function CadastroRapidoPesagem({ onIrTickets, onReload, onCadastr
                 <div className="space-y-1">
                   <Label>Transportadora (opcional)</Label>
                   <SearchSelect
-                    value={veiculoForm.transportadora_id}
+                    quickCreate={'transportadora'} value={veiculoForm.transportadora_id}
                     onChange={(id) => setVeiculoForm((atual) => ({ ...atual, transportadora_id: id }))}
                     options={transportadoras.map((p) => ({ value: p.id, label: p.nome }))}
                     placeholder="Selecionar transportadora"

@@ -530,7 +530,7 @@ export default function MaquinaManager() {
                         <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/50 p-2.5">
                           <Label>Combustível padrão</Label>
                           <SearchSelect
-                            value={form.combustivel_id}
+                            quickCreate={findSetorCombustivel(setores)?.id ? {type:'produto', setorId:findSetorCombustivel(setores).id} : null} value={form.combustivel_id}
                             onChange={(value) => setForm({ ...form, combustivel_id: value === 'all' ? '' : value })}
                             allLabel="— Nenhum combustível —"
                             placeholder="Buscar combustível..."

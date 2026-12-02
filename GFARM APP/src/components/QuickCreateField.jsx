@@ -13,7 +13,6 @@ import { UNIDADES } from '@/lib/units';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 
 const tipos = {
   fornecedor: ['Pessoa', 'Fornecedor', 'is_fornecedor'],
@@ -70,7 +69,8 @@ function QuickCreateDialog({ config, text, onClose, onCreated }) {
   async function finish(record) {
     // Refresh only master data. No stock operation or stock adjustment is called.
     try { await invalidateEntidade(entity); } catch { /* creation is already committed */ }
-    onCreated(record);
+    await config.onRefresh?.();
+    await onCreated(record);
     onClose();
   }
 
@@ -106,7 +106,7 @@ function QuickCreateDialog({ config, text, onClose, onCreated }) {
         if (match) { await finish(match); return; }
         payload = { placa, modelo: trim(form.modelo) };
       } else if (entity === 'Produto') {
-        if (!form.setor_id || !(lists.Setor || []).some(r => r.id === form.setor_id)) throw Error('Selecione um setor válido.');
+        if (!form.setor_id || !(lists.Setor || []).some(r => r.id === form.setor_id && (!config.allowedSectorIds || config.allowedSectorIds.includes(r.id)))) throw Error('Selecione um setor válido.');
         if (!UNIDADES.some(g => g.itens.some(u => u.value === form.unidade))) throw Error('Selecione uma unidade válida.');
         const match = rows.find(r => norm(r.nome) === norm(nome) && r.setor_id === form.setor_id &&
           norm(r.codigo_referencia) === norm(form.codigo_referencia) && r.unidade === form.unidade);
@@ -128,13 +128,17 @@ function QuickCreateDialog({ config, text, onClose, onCreated }) {
       } else if (entity === 'Deposito') {
         if (config.setorId && form.setor_id !== config.setorId) throw Error('O setor precisa corresponder ao formulário original.');
         const match = rows.find(r => norm(r.nome) === norm(nome) && (r.setor_id || '') === (form.setor_id || ''));
-        if (match) { await finish(match); return; }
+        if (match) {
+          if (config.excludedId === match.id) throw Error('Selecione outro depósito.');
+          await finish(match); return;
+        }
         payload = { nome, numero: nextDepositoNumber(rows), setor_id: form.setor_id || null, descricao: trim(form.descricao) };
       } else if (entity === 'Gaveta') {
         const codigo = trim(form.codigo);
         if (!codigo || !form.deposito_id || !(lists.Deposito || []).some(r => r.id === form.deposito_id)) throw Error('Informe o código e o depósito.');
         const match = rows.find(r => norm(r.codigo) === norm(codigo));
         if (match) {
+          if (config.excludedId === match.id) throw Error('Selecione outra gaveta.');
           if (match.deposito_id !== form.deposito_id) throw Error('Este código já pertence a outro depósito.');
           await finish(match); return;
         }
@@ -191,7 +195,7 @@ function QuickCreateDialog({ config, text, onClose, onCreated }) {
           {entity === 'Veiculo' ? <>{field('placa', 'Placa *', true)}{field('modelo', 'Modelo')}</> :
             entity === 'Gaveta' ? field('codigo', 'Código da gaveta *', true) : field('nome', entity === 'Pessoa' ? 'Nome / razão social *' : 'Nome *', true)}
           {entity === 'Pessoa' && <>{field('documento', 'CPF / CNPJ')}{field('telefone', 'Telefone')}{profile === 'is_motorista' && field('cnh', 'CNH')}</>}
-          {['Produto','Deposito'].includes(entity) && select('setor_id', entity === 'Produto' ? 'Setor *' : 'Setor', optionsFor(lists.Setor || []), entity === 'Produto', Boolean(config.setorId))}
+          {['Produto','Deposito'].includes(entity) && select('setor_id', entity === 'Produto' ? 'Setor *' : 'Setor', optionsFor((lists.Setor || []).filter(r => !config.allowedSectorIds || config.allowedSectorIds.includes(r.id))), entity === 'Produto', Boolean(config.setorId))}
           {entity === 'Gaveta' && select('deposito_id','Depósito *', optionsFor(lists.Deposito || [], depositoLabel), true, Boolean(config.depositoId))}
           {entity === 'Produto' && <>{select('unidade','Unidade *',UNIDADES.flatMap(g => g.itens),true)}{field('codigo_referencia','Código de referência')}{check('venda','Disponível para venda',Boolean(config.venda))}<p className="text-xs text-muted-foreground">Novo produto sem saldo. Entradas, lotes e custos são tratados pelo motor de estoque.</p></>}
           {entity === 'Maquina' && check('permite_abastecimento','Permite abastecimento',Boolean(config.abastecimento))}
@@ -216,6 +220,7 @@ export default function QuickCreateField({ config, text = '', disabled = false, 
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [seed, setSeed] = useState('');
+  const pointerSeed = useRef(null);
   const cfg = typeof config === 'string' ? { type: config } : config;
   const permitted = cfg && tipos[cfg.type] && (
     hasPermission(user, 'page.cadastros') ||
@@ -226,7 +231,7 @@ export default function QuickCreateField({ config, text = '', disabled = false, 
   return (
     <div className="flex min-w-0 items-stretch gap-1">
       <div className="min-w-0 flex-1">{children}</div>
-      <button type="button" className="gfarm-quick-create shrink-0 self-stretch rounded-md border glass-pill px-2 text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" title={'Cadastrar ' + tipos[cfg.type][1].toLowerCase()} aria-label={'Cadastrar ' + tipos[cfg.type][1].toLowerCase()} onClick={e => { e.preventDefault(); e.stopPropagation(); setSeed(text); setOpen(true); }}>
+      <button type="button" className="gfarm-quick-create shrink-0 self-stretch rounded-md border glass-pill px-2 text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" title={'Cadastrar ' + tipos[cfg.type][1].toLowerCase()} aria-label={'Cadastrar ' + tipos[cfg.type][1].toLowerCase()} onPointerDown={() => { pointerSeed.current = text; }} onClick={e => { e.preventDefault(); e.stopPropagation(); setSeed(pointerSeed.current ?? text); pointerSeed.current = null; setOpen(true); }}>
         <Plus className="h-4 w-4" />
       </button>
       {open && <QuickCreateDialog config={cfg} text={seed} onClose={() => setOpen(false)} onCreated={onCreated} />}
