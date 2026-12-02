@@ -1,0 +1,154 @@
+/* GFARM Glass Themes V5. Shared visual tokens; no layout or business changes. */
+@media screen {
+  :root {
+    --gf-gradient-accent: hsl(var(--primary));
+    --gf-theme-wash: hsl(var(--primary) / .13);
+  }
+  html[data-erp-theme="aurora"] {
+    --primary: 174 75% 25%; --primary-foreground: 0 0% 100%; --ring: 174 75% 25%;
+    --gf-gradient-accent: #2259a0;
+    --nav-bg-start: #07544e; --nav-bg-middle: color-mix(in srgb, #07544e, #2259a0); --nav-bg-end: #2259a0;
+    --nav-active-end: #2259a0; --nav-brand-accent: #68c9be;
+    --nav-avatar-bg: #68c9be; --nav-avatar-fg: #07544e;
+    --nav-shadow-rgb: 22 35 50;
+  }
+  html[data-erp-theme="aurora"]:not([data-erp-mode="dark"]) {
+    --background: 174 34% 97%; --foreground: 184 39% 16%; --card: 0 0% 100%; --card-foreground: 184 39% 16%;
+    --popover: 0 0% 100%; --popover-foreground: 184 39% 16%;
+    --secondary: 174 31% 93%; --secondary-foreground: 184 39% 16%; --muted: 174 31% 93%; --muted-foreground: 185 12% 40%;
+    --accent: 208 45% 93%; --accent-foreground: 184 39% 16%; --border: 196 25% 84%; --input: 196 25% 84%;
+    --surface: 0 0% 100%; --surface-border: 196 25% 84%; --shadow: 184 39% 16%; --app-bg: hsl(174 34% 97%);
+  }
+  html[data-erp-theme="aurora"][data-erp-mode="dark"] {
+    --primary: 174 58% 49%; --primary-foreground: 220 24% 9%; --ring: 174 58% 49%;
+    --nav-bg-start: color-mix(in srgb, #07544e 55%, #111827);
+    --nav-bg-middle: color-mix(in srgb, #07544e 35%, #2259a0 35%, #111827);
+    --nav-bg-end: color-mix(in srgb, #2259a0 60%, #111827);
+    --nav-avatar-bg: #07544e; --nav-avatar-fg: #68c9be;
+  }
+  html[data-erp-theme="oceano"] {
+    --primary: 221 65% 43%; --primary-foreground: 0 0% 100%; --ring: 221 65% 43%;
+    --gf-gradient-accent: #58449d;
+    --nav-bg-start: #123c78; --nav-bg-middle: color-mix(in srgb, #123c78, #58449d); --nav-bg-end: #58449d;
+    --nav-active-end: #58449d; --nav-brand-accent: #91b5fa;
+    --nav-avatar-bg: #91b5fa; --nav-avatar-fg: #123c78;
+    --nav-shadow-rgb: 22 35 50;
+  }
+  html[data-erp-theme="oceano"]:not([data-erp-mode="dark"]) {
+    --background: 220 44% 98%; --foreground: 226 39% 17%; --card: 0 0% 100%; --card-foreground: 226 39% 17%;
+    --popover: 0 0% 100%; --popover-foreground: 226 39% 17%;
+    --secondary: 220 42% 94%; --secondary-foreground: 226 39% 17%; --muted: 220 42% 94%; --muted-foreground: 225 13% 42%;
+    --accent: 253 48% 93%; --accent-foreground: 226 39% 17%; --border: 224 26% 85%; --input: 224 26% 85%;
+    --surface: 0 0% 100%; --surface-border: 224 26% 85%; --shadow: 226 39% 17%; --app-bg: hsl(220 44% 98%);
+  }
+  html[data-erp-theme="oceano"][data-erp-mode="dark"] {
+    --primary: 218 85% 70%; --primary-foreground: 220 24% 9%; --ring: 218 85% 70%;
+    --nav-bg-start: color-mix(in srgb, #123c78 55%, #111827);
+    --nav-bg-middle: color-mix(in srgb, #123c78 35%, #58449d 35%, #111827);
+    --nav-bg-end: color-mix(in srgb, #58449d 60%, #111827);
+    --nav-avatar-bg: #123c78; --nav-avatar-fg: #91b5fa;
+  }
+  html[data-erp-theme="ametista"] {
+    --primary: 273 53% 43%; --primary-foreground: 0 0% 100%; --ring: 273 53% 43%;
+    --gf-gradient-accent: #a34d80;
+    --nav-bg-start: #493074; --nav-bg-middle: color-mix(in srgb, #493074, #a34d80); --nav-bg-end: #a34d80;
+    --nav-active-end: #a34d80; --nav-brand-accent: #c4a0ef;
+    --nav-avatar-bg: #c4a0ef; --nav-avatar-fg: #493074;
+    --nav-shadow-rgb: 22 35 50;
+  }
+  html[data-erp-theme="ametista"]:not([data-erp-mode="dark"]) {
+    --background: 273 39% 98%; --foreground: 276 35% 17%; --card: 0 0% 100%; --card-foreground: 276 35% 17%;
+    --popover: 0 0% 100%; --popover-foreground: 276 35% 17%;
+    --secondary: 273 39% 94%; --secondary-foreground: 276 35% 17%; --muted: 273 39% 94%; --muted-foreground: 275 13% 42%;
+    --accent: 326 42% 94%; --accent-foreground: 276 35% 17%; --border: 280 23% 86%; --input: 280 23% 86%;
+    --surface: 0 0% 100%; --surface-border: 280 23% 86%; --shadow: 276 35% 17%; --app-bg: hsl(273 39% 98%);
+  }
+  html[data-erp-theme="ametista"][data-erp-mode="dark"] {
+    --primary: 274 76% 73%; --primary-foreground: 220 24% 9%; --ring: 274 76% 73%;
+    --nav-bg-start: color-mix(in srgb, #493074 55%, #111827);
+    --nav-bg-middle: color-mix(in srgb, #493074 35%, #a34d80 35%, #111827);
+    --nav-bg-end: color-mix(in srgb, #a34d80 60%, #111827);
+    --nav-avatar-bg: #493074; --nav-avatar-fg: #c4a0ef;
+  }
+  html[data-erp-theme="por-do-sol"] {
+    --primary: 13 64% 40%; --primary-foreground: 0 0% 100%; --ring: 13 64% 40%;
+    --gf-gradient-accent: #8b3e69;
+    --nav-bg-start: #873f35; --nav-bg-middle: color-mix(in srgb, #873f35, #8b3e69); --nav-bg-end: #8b3e69;
+    --nav-active-end: #8b3e69; --nav-brand-accent: #efb794;
+    --nav-avatar-bg: #efb794; --nav-avatar-fg: #873f35;
+    --nav-shadow-rgb: 22 35 50;
+  }
+  html[data-erp-theme="por-do-sol"]:not([data-erp-mode="dark"]) {
+    --background: 22 48% 98%; --foreground: 18 34% 17%; --card: 0 0% 100%; --card-foreground: 18 34% 17%;
+    --popover: 0 0% 100%; --popover-foreground: 18 34% 17%;
+    --secondary: 22 40% 94%; --secondary-foreground: 18 34% 17%; --muted: 22 40% 94%; --muted-foreground: 18 13% 41%;
+    --accent: 330 37% 94%; --accent-foreground: 18 34% 17%; --border: 14 26% 85%; --input: 14 26% 85%;
+    --surface: 0 0% 100%; --surface-border: 14 26% 85%; --shadow: 18 34% 17%; --app-bg: hsl(22 48% 98%);
+  }
+  html[data-erp-theme="por-do-sol"][data-erp-mode="dark"] {
+    --primary: 17 78% 68%; --primary-foreground: 220 24% 9%; --ring: 17 78% 68%;
+    --nav-bg-start: color-mix(in srgb, #873f35 55%, #111827);
+    --nav-bg-middle: color-mix(in srgb, #873f35 35%, #8b3e69 35%, #111827);
+    --nav-bg-end: color-mix(in srgb, #8b3e69 60%, #111827);
+    --nav-avatar-bg: #873f35; --nav-avatar-fg: #efb794;
+  }
+  html[data-erp-theme] {
+    --gf-glass-page: radial-gradient(ellipse at 94% 0%, color-mix(in srgb, var(--gf-gradient-accent) 17%, transparent), transparent 60%),
+      radial-gradient(ellipse at 5% 98%, var(--gf-theme-wash), transparent 62%),
+      linear-gradient(145deg, hsl(var(--background)), hsl(var(--secondary)));
+  }
+  html[data-erp-mode="dark"] { --gf-theme-wash: hsl(var(--primary) / .09); }
+  .gfarm-brand-icon { display: block; object-fit: contain; flex-shrink: 0; }
+  .top-nav__brand-mark, .mobile-app-header__mark {
+    background: transparent; border: 0; box-shadow: none; overflow: visible;
+  }
+  .top-nav__brand-mark .gfarm-brand-icon, .mobile-app-header__mark .gfarm-brand-icon { width: 100%; height: 100%; transform: none; }
+  .top-nav {
+    background: linear-gradient(120deg, rgb(255 255 255 / .065), transparent 55%),
+      linear-gradient(105deg, var(--nav-bg-start), var(--nav-bg-middle), var(--nav-bg-end)) !important;
+    border-bottom-color: rgb(255 255 255 / .18);
+  }
+  .top-nav__item.is-active {
+    background: linear-gradient(145deg, rgb(255 255 255 / .25), rgb(255 255 255 / .095)) !important;
+    color: #fff;
+    box-shadow: inset 0 1px rgb(255 255 255 / .27), 0 2px 8px rgb(0 0 0 / .12);
+  }
+  .erp-theme-choice { background: var(--gf-glass-toolbar); box-shadow: var(--gf-glass-rim); min-height: 34px; }
+  .erp-theme-choice__swatch { width: 23px; height: 23px; border-radius: 7px; box-shadow: inset 0 1px rgb(255 255 255 / .48); }
+  .erp-theme-control__current { max-width: 140px; }
+  .erp-theme-control.is-compact { background: var(--gf-glass-fill); }
+  .gfarm-application { background: var(--gf-glass-page); }
+  /* Application uses an existing special green data palette; keep semantic text contrast. */
+  .gfarm-application-card { box-shadow: var(--gf-glass-shadow); }
+  html:not([data-erp-mode="dark"]) .gfarm-application-card { background: var(--gf-glass-fill); border-color: var(--gf-glass-edge); }
+}
+@media screen and (max-width: 767px) {
+  /* Mobile uses its original legible light data surfaces, but the navigation,
+     background and common cards now follow the chosen color theme. */
+  html[data-erp-theme] .mobile-app-shell {
+    --glass-bg: rgb(255 255 255 / .86);
+    --glass-border: color-mix(in srgb, white 66%, var(--nav-brand-accent));
+    background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--nav-brand-accent) 31%, transparent), transparent 60%),
+      linear-gradient(145deg, #f8fafb, color-mix(in srgb, #f0f4f5 82%, var(--nav-brand-accent)));
+  }
+  html[data-erp-theme] .mobile-app-header {
+    background: linear-gradient(120deg, var(--nav-bg-start), var(--nav-bg-end));
+  }
+  html[data-erp-theme] .mobile-app-content :is(.rounded-2xl.border.bg-card, .rounded-xl.border.bg-card, .rounded-2xl.border.bg-white, .rounded-xl.border.bg-white) {
+    border-color: var(--glass-border);
+    background: linear-gradient(145deg, rgb(255 255 255 / .94), color-mix(in srgb, white 89%, var(--nav-brand-accent)));
+  }
+  html[data-erp-theme] .mobile-bottom-nav--v5 .mobile-tab.is-active {
+    background: linear-gradient(145deg, color-mix(in srgb, white 65%, var(--nav-brand-accent)), rgb(255 255 255 / .78));
+    color: var(--nav-bg-start);
+  }
+  html[data-erp-theme] .mobile-home-v6 :is(.mobile-home-access-card, .mobile-sector-card--v6) {
+    background: linear-gradient(145deg, rgb(255 255 255 / .93), color-mix(in srgb, white 87%, var(--nav-brand-accent)));
+    border-color: var(--glass-border);
+  }
+  html[data-erp-theme] .mobile-home-v6 :is(.mobile-home-access-card:not(.is-orange) .mobile-home-access-card__icon, .mobile-sector-card--v6__icon) { color: var(--nav-bg-start); }
+  .mobile-page .erp-theme-control { color: hsl(var(--foreground)); }
+  .mobile-page .erp-theme-choice { min-height: 44px; }
+  .mobile-page .erp-theme-choice__label { font-size: .78rem; }
+  .mobile-page .erp-theme-mode button { min-height: 40px; }
+}

@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, ShieldX } from 'lucide-react';
 
 import Sidebar from './Sidebar';
+import GfarmMark from '@/components/GfarmMark';
 import MobileHeader from '@/components/mobile/MobileHeader';
 import MobileBottomNav from '@/components/mobile/MobileBottomNav';
 
@@ -229,7 +230,7 @@ export default function Layout() {
           <Menu className="h-5 w-5" />
         </button>
 
-        <img src="/icons/gfarm-icon.svg" alt="" className="h-8 w-8 object-contain" />
+        <GfarmMark className="h-8 w-8 object-contain" />
         <span className="font-bold">GFARM</span>
       </header>
 

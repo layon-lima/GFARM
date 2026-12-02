@@ -39,6 +39,10 @@ export const ERP_THEMES = [
     swatch:
       'linear-gradient(135deg, #4a2c20 0%, #b45f2c 100%)',
   },
+  { id: 'aurora', label: 'Aurora · Verde e azul', shortLabel: 'Aurora', swatch: 'linear-gradient(135deg, #07544e, #2259a0)' },
+  { id: 'oceano', label: 'Oceano · Azul e violeta', shortLabel: 'Oceano', swatch: 'linear-gradient(135deg, #123c78, #58449d)' },
+  { id: 'ametista', label: 'Ametista · Roxo e rosa', shortLabel: 'Ametista', swatch: 'linear-gradient(135deg, #493074, #a34d80)' },
+  { id: 'por-do-sol', label: 'Pôr do sol · Cobre e vinho', shortLabel: 'Pôr do sol', swatch: 'linear-gradient(135deg, #873f35, #8b3e69)' },
 ];
 
 
@@ -130,6 +134,9 @@ export function applyErpTheme(
 
   root.dataset.erpMode =
     nextMode;
+
+  const favicon = document.querySelector('link[rel="icon"]');
+  if (favicon) favicon.href = `/icons/gfarm-${nextTheme}.svg?v=5`;
 
   root.style.colorScheme =
     nextMode === 'dark'

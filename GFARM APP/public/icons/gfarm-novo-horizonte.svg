@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#12362f"/><stop offset="1" stop-color="#0b8062"/></linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".24"/><stop offset=".52" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".83"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="url(#glass)"/>
+  <rect x="3.5" y="3.5" width="121" height="121" rx="27.5" fill="url(#shine)" stroke="#fff" stroke-opacity=".31" stroke-width="2"/>
+  <path d="M64 68 C42 64 36 46 39 30 C56 31 68 43 64 68Z" fill="#66c7a0" fill-opacity=".88"/>
+  <path d="M64 67 C65 43 77 30 99 28 C99 49 87 64 64 67Z" fill="url(#mark)"/>
+  <path d="M64 67 L64 77 M64 65 Q79 48 91 37" fill="none" stroke="#12362f" stroke-opacity=".48" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M28 82 Q48 68 64 78 Q80 68 100 82 M28 94 Q48 80 64 90 Q80 80 100 94 M32 105 Q49 94 64 102 Q79 94 96 105" fill="none" stroke="url(#mark)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

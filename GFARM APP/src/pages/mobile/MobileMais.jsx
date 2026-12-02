@@ -2,12 +2,15 @@ import {
   Activity, LogOut, Scale, ShieldCheck, UserRound,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import ThemeControls from '@/components/ThemeControls';
+import { useErpTheme } from '@/lib/erpTheme';
 import { useAuth } from '@/lib/AuthContext';
 import { canAccessBalanca, hasPermission, podeMonitorarBalancaADM } from '@/lib/permissions';
 import { getDisplayInitial, getDisplayName } from '@/lib/userName';
 
 export default function MobileMais() {
   const { user, logout } = useAuth();
+  const { theme, mode, setTheme, setMode } = useErpTheme();
 
   const extras = [
     ...(podeMonitorarBalancaADM(user)
@@ -45,6 +48,7 @@ export default function MobileMais() {
           })}
         </section>
       )}
+      <ThemeControls theme={theme} mode={mode} onThemeChange={setTheme} onModeChange={setMode} compact />
       <button type="button" className="mobile-logout-button" onClick={logout}>
         <LogOut className="h-4 w-4" />
         Sair da conta

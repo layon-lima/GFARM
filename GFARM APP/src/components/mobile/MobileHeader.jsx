@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import GfarmMark from '@/components/GfarmMark';
 import { useAuth } from '@/lib/AuthContext';
 
 function inicialDoUsuario(user) {
@@ -62,7 +63,7 @@ export default function MobileHeader() {
     <header className="mobile-app-header">
       <div className="mobile-app-header__brand">
         <div className="mobile-app-header__mark">
-          <img src="/icons/gfarm-icon.svg" alt="" className="h-full w-full object-cover scale-[1.48]" />
+          <GfarmMark className="h-full w-full object-contain" />
         </div>
 
         <div className="min-w-0">

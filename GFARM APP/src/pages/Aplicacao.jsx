@@ -39,7 +39,7 @@ const statusEstilo = {
   APROVADO: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   RECUSADO: 'bg-rose-50 text-rose-800 border-rose-200',
 };
-const estiloCard = 'rounded-2xl border border-[#dce9e1] bg-white/85 shadow-[0_5px_20px_rgba(24,79,52,0.05)]';
+const estiloCard = 'gfarm-application-card rounded-2xl border border-[#dce9e1] bg-white/85 shadow-[0_5px_20px_rgba(24,79,52,0.05)]';
 
 function Estado({ status }) {
   return (
@@ -378,7 +378,7 @@ export default function Aplicacao() {
   }
 
   return (
-    <div className="min-h-full w-full bg-[radial-gradient(ellipse_at_top_right,_rgba(70,170,110,0.09),_transparent_47%),#f6faf7] p-3 text-[#173b2d] lg:p-4 xl:p-5">
+    <div className="gfarm-application min-h-full w-full p-3 lg:p-4 xl:p-5">
       <div className="mx-auto max-w-[1600px] space-y-3">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
