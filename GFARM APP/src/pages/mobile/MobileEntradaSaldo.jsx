@@ -884,7 +884,7 @@ export default function MobileEntradaSaldo() {
             />
           </div>
 
-          {depositosDoSetor.length > 1 ? (
+          {(depositosDoSetor.length > 1 || hasPermission(user, 'page.cadastros')) ? (
             <div className="space-y-1.5">
               <Label>Depósito</Label>
 

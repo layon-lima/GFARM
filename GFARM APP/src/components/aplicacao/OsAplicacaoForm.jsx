@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
@@ -302,7 +303,7 @@ export default function OsAplicacaoForm({ open, onOpenChange, onSaved, culturas,
             <p className="text-xs text-muted-foreground -mt-1">Planeje os insumos agora; o saldo será validado no depósito escolhido no momento da baixa.</p>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto por nome ou código..." className="pl-9" />
+              <QuickCreateField config={{type:'produto',allowedSectorIds:setores.filter(s => /defensivo|adubo/i.test(s.nome || '')).map(s => s.id)}} text={busca} onCreated={p => { if (!itens.some(it => it.produto_id === p.id)) addProduto(p); }}><Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto por nome ou código..." className="pl-9" /></QuickCreateField>
             </div>
             {busca && produtosDisponiveis.length > 0 && (
               <div className="max-h-40 overflow-auto scrollbar-thin space-y-1">

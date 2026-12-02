@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useMemo, useState } from 'react';
 import { PackagePlus } from 'lucide-react';
 
@@ -162,31 +163,31 @@ export default function NovoProdutoDaNota({
             </label>
             <label className="space-y-1 text-xs">
               Setor do GFARM *
-              <select required className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+              <QuickCreateField config="setor" onCreated={r => mudar('setor_id',r.id)}><select required className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                 value={form.setor_id} onChange={e => mudar('setor_id', e.target.value)}>
                 <option value="">Selecione setor</option>
                 {setores.map(setor => <option value={setor.id} key={setor.id}>{setor.nome}</option>)}
-              </select>
+              </select></QuickCreateField>
             </label>
             <label className="space-y-1 text-xs">
               Depósito padrão
-              <select className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+              <QuickCreateField config={{type:'deposito',setorId:form.setor_id}} disabled={!form.setor_id} onCreated={r => mudar('deposito_id',r.id)}><select className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                 disabled={!form.setor_id} value={form.deposito_id} onChange={e => mudar('deposito_id', e.target.value)}>
                 <option value="">Definir ao aprovar</option>
                 {depositosDoSetor.map(dep => <option value={dep.id} key={dep.id}>
                   {[dep.numero, dep.nome].filter(Boolean).join(' · ')}
                 </option>)}
-              </select>
+              </select></QuickCreateField>
             </label>
             <label className="space-y-1 text-xs">
               Gaveta padrão
-              <select className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+              <QuickCreateField config={{type:'gaveta',depositoId:form.deposito_id}} disabled={!form.deposito_id} onCreated={r => mudar('gaveta_id',r.id)}><select className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                 disabled={!form.deposito_id} value={form.gaveta_id} onChange={e => mudar('gaveta_id', e.target.value)}>
                 <option value="">Definir ao aprovar</option>
                 {gavetasDoDeposito.map(gav => <option value={gav.id} key={gav.id}>
                   {gav.codigo || gav.descricao || 'Gaveta'}
                 </option>)}
-              </select>
+              </select></QuickCreateField>
             </label>
             <label className="space-y-1 text-xs sm:col-span-2">
               Custo médio inicial (R$ / {form.unidade || 'unidade'}) — opcional

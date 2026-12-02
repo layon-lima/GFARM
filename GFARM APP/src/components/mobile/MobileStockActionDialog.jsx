@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -481,7 +482,7 @@ export default function MobileStockActionDialog({
             {acao === 'mudar_deposito' ? (
               <label>
                 <span>Novo depósito</span>
-                <select
+                <QuickCreateField config={{type:'deposito',setorId:produto?.setor_id,excludedId:saldoSelecionado?.deposito_id}} disabled={!saldoSelecionado} onCreated={r => { setDestinoDepositoId(r.id); setDestinoGavetaId(''); }}><select
                   value={destinoDepositoId}
                   onChange={(event) => {
                     setDestinoDepositoId(event.target.value);
@@ -494,19 +495,19 @@ export default function MobileStockActionDialog({
                       {depositoLabel(deposito)}
                     </option>
                   ))}
-                </select>
+                </select></QuickCreateField>
               </label>
             ) : null}
 
             {acao === 'mudar_gaveta' || acao === 'mudar_deposito' ? (
               <label>
                 <span>Nova gaveta</span>
-                <MobileGavetaSearch
+                <QuickCreateField config={{type:'gaveta',depositoId:acao === 'mudar_gaveta' ? saldoSelecionado?.deposito_id : destinoDepositoId,excludedId:saldoSelecionado?.gaveta_id}} disabled={!saldoSelecionado || (acao === 'mudar_deposito' && !destinoDepositoId)} onCreated={r => setDestinoGavetaId(r.id)}><MobileGavetaSearch
                   value={destinoGavetaId}
                   onChange={setDestinoGavetaId}
                   options={gavetasDestino}
                   disabled={acao === 'mudar_deposito' && !destinoDepositoId}
-                />
+                /></QuickCreateField>
               </label>
             ) : null}
 

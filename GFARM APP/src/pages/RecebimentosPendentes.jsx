@@ -1,3 +1,4 @@
+import QuickCreateField from '@/components/QuickCreateField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronLeft, ExternalLink, RefreshCcw, XCircle } from 'lucide-react';
@@ -724,16 +725,16 @@ export default function RecebimentosPendentes() {
             podeCadastrar={podeCadastrar}
           />
           <label className="space-y-1 text-xs">Depósito de destino
-            <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={e.deposito_id || ''} onChange={ev => alterar(item.origem_id, 'deposito_id', ev.target.value)}>
+            <QuickCreateField config={{type:'deposito',setorId:produto?.setor_id}} disabled={!produto} onCreated={r => alterar(item.origem_id,'deposito_id',r.id)}><select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={e.deposito_id || ''} onChange={ev => alterar(item.origem_id, 'deposito_id', ev.target.value)}>
               <option value="">Selecione depósito</option>
               {optsDepositos.map(dep => <option key={dep.id} value={dep.id}>{dep.numero || ''} {dep.nome || ''}</option>)}
-            </select>
+            </select></QuickCreateField>
           </label>
           <label className="space-y-1 text-xs">Gaveta
-            <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={e.gaveta_id || ''} onChange={ev => alterar(item.origem_id, 'gaveta_id', ev.target.value)}>
+            <QuickCreateField config={{type:'gaveta',depositoId:e.deposito_id}} disabled={!e.deposito_id} onCreated={r => alterar(item.origem_id,'gaveta_id',r.id)}><select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={e.gaveta_id || ''} onChange={ev => alterar(item.origem_id, 'gaveta_id', ev.target.value)}>
               <option value="">Sem gaveta</option>
               {optsGavetas.map(gav => <option key={gav.id} value={gav.id}>{gav.numero || ''} {gav.nome || ''}</option>)}
-            </select>
+            </select></QuickCreateField>
           </label>
           <label className="space-y-1 text-xs">Quantidade
             <Input type="number" min="0.001" step="any" value={e.quantidade || ''} onChange={ev => alterar(item.origem_id, 'quantidade', ev.target.value)} />
