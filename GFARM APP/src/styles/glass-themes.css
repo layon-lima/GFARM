@@ -117,10 +117,13 @@
   .erp-theme-choice__swatch { width: 23px; height: 23px; border-radius: 7px; box-shadow: inset 0 1px rgb(255 255 255 / .48); }
   .erp-theme-control__current { max-width: 140px; }
   .erp-theme-control.is-compact { background: var(--gf-glass-fill); }
-  .gfarm-application { background: var(--gf-glass-page); }
-  /* Application uses an existing special green data palette; keep semantic text contrast. */
-  .gfarm-application-card { box-shadow: var(--gf-glass-shadow); }
-  html:not([data-erp-mode="dark"]) .gfarm-application-card { background: var(--gf-glass-fill); border-color: var(--gf-glass-edge); }
+  .gfarm-application { color: hsl(var(--foreground)); background: transparent; }
+  .gfarm-application-card { background: var(--gf-glass-fill); border-color: var(--gf-glass-edge); box-shadow: var(--gf-glass-shadow); }
+  .gfarm-application :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-color: var(--gf-glass-edge); color: hsl(var(--foreground)); }
+  .gfarm-application :is(input, select, textarea):focus-visible { outline: 2px solid hsl(var(--ring) / .65); outline-offset: 1px; }
+  @media (min-width: 768px) {
+    .gfarm-application :is(button, input, select) { font-size: .8125rem; }
+  }
 }
 @media screen and (max-width: 767px) {
   /* Mobile uses its original legible light data surfaces, but the navigation,
@@ -153,25 +156,21 @@
   .mobile-page .erp-theme-mode button { min-height: 40px; }
 }
 
-/* Dedicated green application cards contain fixed light status/detail colors.
-   Preserve their contrast in dark mode until their semantic palette is migrated. */
-@media screen {
-  html[data-erp-mode="dark"] .gfarm-application {
-    background: radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--nav-brand-accent) 20%, transparent), transparent 58%), #f6faf7;
-    color: #173b2d;
-    --foreground: 155 40% 16%;
-    --muted-foreground: 155 10% 38%;
-    --background: 150 25% 98%;
-    --card: 0 0% 100%;
-    --card-foreground: 155 40% 16%;
-    --border: 150 15% 86%;
-    --surface: 0 0% 100%;
-    --surface-border: 150 15% 86%;
-    --primary: 160 74% 30%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 150 30% 95%;
-    --muted: 150 20% 94%;
+/* Application now uses shared theme surfaces. Only semantic statuses retain
+   their independent colors, with dark-mode contrast on desktop. */
+@media screen and (min-width: 768px) {
+  html[data-erp-mode="dark"] .gfarm-application :is(.bg-emerald-50,.bg-amber-50,.bg-sky-50,.bg-rose-50,.bg-red-50) {
+    background: hsl(var(--surface));
   }
+  html[data-erp-mode="dark"] .gfarm-application :is(.text-emerald-700,.text-emerald-800,.text-emerald-900,.text-emerald-950) { color: #86efac; }
+  html[data-erp-mode="dark"] .gfarm-application :is(.text-amber-700,.text-amber-800,.text-amber-900) { color: #fcd34d; }
+  html[data-erp-mode="dark"] .gfarm-application :is(.text-rose-600,.text-rose-700,.text-rose-800,.text-rose-900,.text-red-800) { color: #fda4af; }
+  html[data-erp-mode="dark"] .gfarm-application :is(.text-sky-800,.text-sky-900) { color: #7dd3fc; }
+  html[data-erp-mode="dark"] .gfarm-application :is(.border-emerald-100,.border-emerald-200) { border-color: #166534; }
+  html[data-erp-mode="dark"] .gfarm-application :is(.border-rose-200,.border-red-200) { border-color: #9f1239; }
+  html[data-erp-mode="dark"] .gfarm-application .border-amber-200 { border-color: #92400e; }
+  html[data-erp-mode="dark"] .gfarm-application .border-sky-200 { border-color: #075985; }
+  html[data-erp-mode="dark"] .gfarm-application :is(.hover\\:bg-rose-50:hover,.hover\\:bg-red-50:hover) { background-color: hsl(var(--accent)); }
 }
 @media screen and (max-width: 767px) {
   /* The pre-existing mobile data palette is light. Match its text and form

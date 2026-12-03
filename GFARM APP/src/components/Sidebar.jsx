@@ -66,7 +66,6 @@ import {
 
 import GfarmMark from '@/components/GfarmMark';
 import ThemeControls from '@/components/ThemeControls';
-import BalancaStatusBadge from '@/components/balanca/BalancaStatusBadge';
 import AdminIntegrityStatus from '@/components/admin/AdminIntegrityStatus';
 
 import {
@@ -424,10 +423,6 @@ export default function Sidebar({
 
 
             <div className="top-nav__right">
-              <div className="top-nav__balance">
-                <BalancaStatusBadge />
-              </div>
-
               <div
                 ref={userMenuRef}
                 className="top-nav__user-wrap"

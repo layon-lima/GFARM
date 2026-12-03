@@ -12,6 +12,7 @@ import {
   TabsTrigger,
 } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/AuthContext';
+import BalancaStatusBadge from '@/components/balanca/BalancaStatusBadge';
 import { useEntidades } from '@/lib/useEntidades';
 import CadastroRapidoPesagem from '@/components/pesagem/CadastroRapidoPesagem';
 import PedidosManager from '@/components/pesagem/PedidosManager';
@@ -103,13 +104,14 @@ export default function Pesagem() {
 
   return (
     <div className="w-full min-w-0 space-y-2 p-3 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:gap-2 lg:space-y-0 lg:overflow-hidden lg:px-3">
-      <header className="flex shrink-0 items-center justify-between gap-2">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
             <Scale className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
             Pesagem Rodoviária
           </h1>
         </div>
+        <BalancaStatusBadge />
       </header>
 
       <Tabs value={tab} onValueChange={setTab} className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
