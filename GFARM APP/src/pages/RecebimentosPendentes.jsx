@@ -13,7 +13,7 @@ import NovoProdutoDaNota from '@/components/movimentacoes/NovoProdutoDaNota';
 import ConsultaXmlFazenda from '@/components/movimentacoes/ConsultaXmlFazenda';
 import EscolherProdutoDaNota from '@/components/movimentacoes/EscolherProdutoDaNota';
 import { encontrarProdutoExatoDaNota } from '@/lib/correspondenciaProdutoNfe';
-import { precoFiscalNaUnidadeBase, precoFiscalParaInput } from '@/lib/custoRecebimentoNfe';
+import { precoFiscalNaUnidadeBase } from '@/lib/custoRecebimentoNfe';
 import { convertQty, normalizarUnidade } from '@/lib/units';
 import { aplicarItensFiscaisXml } from '@/lib/atualizarRecebimentosXml';
 import { consultarExtensaoDfe } from '@/lib/sincronizarDfeNavegador';
@@ -48,6 +48,7 @@ async function request(path, method = 'GET', payload, signal) {
   return data;
 }
 const txt = value => String(value ?? '');
+const temValorFiscal = d => [d.valor_unitario, d.valor_total].some(v => v !== null && v !== undefined && v !== '');
 const money = value => value === null || value === undefined ? '—' : 'R$ ' + Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 export default function RecebimentosPendentes() {
@@ -247,7 +248,6 @@ export default function RecebimentosPendentes() {
         seguinte[item.origem_id] = {
           ...atual, produto_id: encontrado.id, deposito_id: depositoId,
           gaveta_id: gavetaId, identificacao: 'automatico',
-          custo_unitario_base: '', custo_alterado: false, origem_custo: 'auto',
         };
         alterado = true;
       }
@@ -272,7 +272,7 @@ export default function RecebimentosPendentes() {
         [id]: { ...atual, produto_id: produto.id,
           deposito_id: depositoId, gaveta_id: gavetaId,
           identificacao, vinculo_manual: true,
-          custo_unitario_base: '', custo_alterado: false, origem_custo: 'auto' },
+        },
       };
     });
   }
@@ -284,7 +284,6 @@ export default function RecebimentosPendentes() {
       [id]: {
         ...anterior[id], produto_id: '', deposito_id: '', gaveta_id: '',
         identificacao: '', vinculo_manual: true,
-        custo_unitario_base: '', custo_alterado: false, origem_custo: 'auto',
       },
     }));
   }
@@ -306,8 +305,7 @@ export default function RecebimentosPendentes() {
           produto_id: '', deposito_id: '', gaveta_id: '',
           quantidade: txt(item.dados.quantidade),
           unidade: item.dados.unidade,
-          fator_conversao: '', custo_unitario_base: '', custo_alterado: false,
-          origem_custo: 'auto',
+          fator_conversao: '',
           validade: formatarValidadeInicial(item.dados.validade)
         }
       ])));
@@ -341,9 +339,7 @@ export default function RecebimentosPendentes() {
       ...prev,
       [id]: { ...prev[id], [campo]: valor,
         ...(campo === 'produto_id' ? { deposito_id: '', gaveta_id: '' } : {}),
-        ...(campo === 'deposito_id' ? { gaveta_id: '' } : {}),
-        ...(['produto_id', 'unidade', 'fator_conversao'].includes(campo)
-          ? { custo_unitario_base: '', custo_alterado: false, origem_custo: 'auto' } : {})
+        ...(campo === 'deposito_id' ? { gaveta_id: '' } : {})
       }
     }));
   }
@@ -386,7 +382,6 @@ export default function RecebimentosPendentes() {
               ? {
                 produto_id: '', deposito_id: '', gaveta_id: '',
                 identificacao: '', vinculo_manual: true,
-                custo_unitario_base: '', custo_alterado: false, origem_custo: 'auto',
               } : {}),
             ...(!atual.validade && reg.dados.validade
               ? { validade: formatarValidadeInicial(reg.dados.validade) } : {}),
@@ -438,26 +433,13 @@ export default function RecebimentosPendentes() {
     }
     const produto = produtos.find(p => p.id === edit.produto_id);
     const valorAutomatico = precoFiscalNaUnidadeBase(item.dados, produto, edit.fator_conversao);
-    const modoPreco = edit.origem_custo || (edit.custo_alterado ? 'manual' : 'auto');
-    // Sem valor fiscal e no modo automatico, usa o custo medio do produto.
-    // Se nunca houve preco, aprova com custo pendente e aviso no historico.
-    // NUNCA tratar falta de fator de conversao como nota sem preco.
-    const temValorFiscal = item.dados.valor_total !== null && item.dados.valor_total !== undefined
-      && item.dados.valor_total !== ''
-      || item.dados.valor_unitario !== null && item.dados.valor_unitario !== undefined
-      && item.dados.valor_unitario !== '';
-    if ((modoPreco === 'nota' || (modoPreco === 'auto' && temValorFiscal))
-        && valorAutomatico === null) {
+    // O preço da nota é obrigatório quando existe. Sem preço, o motor
+    // resolve o custo médio vigente dentro da transação.
+    if (temValorFiscal(item.dados) && valorAutomatico === null) {
       toast({
         variant: 'destructive', title: 'Confira o preço ou a conversão fiscal',
-        description: 'O XML informou valor, mas ainda falta uma conversão de unidade válida.',
+        description: 'Há valor fiscal informado, mas não foi possível convertê-lo para a unidade-base.',
       });
-      return;
-    }
-    if (modoPreco === 'manual' && (String(edit.custo_unitario_base ?? '').trim() === ''
-      || !Number.isFinite(Number(edit.custo_unitario_base))
-      || Number(edit.custo_unitario_base) < 0)) {
-      toast({ variant: 'destructive', title: 'Custo corrigido inválido' });
       return;
     }
     const validadeInformada = txt(edit.validade).trim();
@@ -472,8 +454,6 @@ export default function RecebimentosPendentes() {
       gaveta_id: edit.gaveta_id || null,
       quantidade: edit.quantidade, unidade: edit.unidade,
       ...(edit.fator_conversao ? { fator_conversao: edit.fator_conversao } : {}),
-      origem_custo: modoPreco,
-      ...(modoPreco === 'manual' ? { custo_unitario_base: edit.custo_unitario_base } : {}),
       ...(validade ? { validade: validade.iso } : {}),
     };
     setSaving(item.origem_id);
@@ -582,7 +562,7 @@ export default function RecebimentosPendentes() {
       const optsDepositos = depositos.filter(dep => !produto?.setor_id || dep.setor_id === produto.setor_id);
       const optsGavetas = gavetas.filter(gav => gav.deposito_id === e.deposito_id);
       const fechado = item.status === 'APROVADO' || item.status === 'REJEITADO';
-      const semCusto = d.valor_unitario == null && d.valor_total == null;
+      const semCusto = !temValorFiscal(d);
       const linkFazenda = linkConsultaFiscalNfe(d.chave_acesso);
       const unitarioFiscal = precoFiscalNaUnidadeBase(d);
       const custoFiscalBase = precoFiscalNaUnidadeBase(d, produto, e.fator_conversao);
@@ -594,16 +574,9 @@ export default function RecebimentosPendentes() {
       const quantidadeInformada = Number(String(e.quantidade ?? '').replace(',', '.'));
       const quantidadeNaBase = fatorPadrao !== null && Number.isFinite(quantidadeInformada)
         ? quantidadeInformada * fatorPadrao : null;
-      const modoPreco = e.origem_custo || (e.custo_alterado ? 'manual' : 'auto');
       const precoCadastrado = produto && produto.custo_unitario != null
         && Number.isFinite(Number(produto.custo_unitario)) && Number(produto.custo_unitario) > 0
         ? Number(produto.custo_unitario) : null;
-      const origemEfetiva = modoPreco === 'auto'
-        ? (semCusto ? 'cadastro' : 'nota') : modoPreco;
-      const custoExibido = origemEfetiva === 'manual'
-        ? (e.custo_unitario_base ?? '') : origemEfetiva === 'cadastro'
-          ? precoFiscalParaInput(precoCadastrado)
-          : precoFiscalParaInput(custoFiscalBase);
       const unidadeBase = produto?.unidade || d.unidade || 'unidade';
       return <Card key={item.origem_id} className="gfarm-recebimento-card min-w-0 space-y-2 border-border/70 p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
@@ -777,70 +750,22 @@ export default function RecebimentosPendentes() {
             <span className="block text-[10px] text-muted-foreground">Digite livremente; formatação ao sair do campo.</span>
           </label>
             </div>
-           <div className="min-w-0 space-y-1.5 rounded-lg border border-border/70 bg-muted/10 p-2 text-xs">
-            <div className="font-medium">Custo da entrada (R$ / {unidadeBase})</div>
-            <div className="grid grid-cols-2 gap-1.5">
-              <button type="button" disabled={!produto || custoFiscalBase === null}
-                onClick={() => alterar(item.origem_id, 'origem_custo', 'nota')}
-                className={'min-w-0 rounded-md border px-2 py-1.5 text-left transition-colors disabled:opacity-50 ' +
-                  (origemEfetiva === 'nota' ? 'border-primary bg-primary/5' : 'bg-background hover:bg-muted/40')}>
-                <span className="block text-[10px] text-muted-foreground">Preço da NF-e</span>
-                <span className="block font-semibold">{money(custoFiscalBase)}</span>
-                <span className="block text-[10px]">Usar valor fiscal</span>
-              </button>
-              <button type="button" disabled={!produto}
-                onClick={() => alterar(item.origem_id, 'origem_custo', 'cadastro')}
-                className={'min-w-0 rounded-md border px-2 py-1.5 text-left transition-colors disabled:opacity-50 ' +
-                  (origemEfetiva === 'cadastro' ? 'border-primary bg-primary/5' : 'bg-background hover:bg-muted/40')}>
-                <span className="block text-[10px] text-muted-foreground">Custo médio cadastrado</span>
-                <span className="block font-semibold">
-                  {precoCadastrado !== null ? money(precoCadastrado) : 'Ainda sem custo'}
-                </span>
-                <span className="block text-[10px]">
-                  {precoCadastrado !== null ? 'Usar média atual' : 'Registrar custo pendente'}
-                </span>
-              </button>
+           <div className="min-w-0 space-y-1 rounded-lg border border-border/70 bg-muted/10 p-2.5 text-xs">
+            <div className="font-medium text-muted-foreground">Custo da entrada (R$ / {unidadeBase})</div>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-base font-semibold tabular-nums">{semCusto
+                ? (precoCadastrado !== null ? money(precoCadastrado) : 'Custo pendente')
+                : (custoFiscalBase !== null && produto ? money(custoFiscalBase) : '—')}</span>
+              <span className="text-[11px] text-muted-foreground">{semCusto ? 'Média vigente' : 'Preço da NF-e'}</span>
             </div>
-            <div className="text-[11px] font-medium text-foreground">
-              Valor escolhido: {custoExibido !== '' ? money(custoExibido) : 'Custo pendente'} / {unidadeBase}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex items-center gap-1 text-[11px]">
-                <input type="radio" name={'modo-custo-' + item.origem_id}
-                  checked={modoPreco === 'auto'}
-                  onChange={() => alterar(item.origem_id, 'origem_custo', 'auto')} />
-                Automático: nota com preço; sem preço, média atual
-              </label>
-              <button type="button"
-                className="text-primary underline"
-                onClick={() => alterar(item.origem_id, 'origem_custo', 'manual')}>
-                Corrigir preço manualmente
-              </button>
-            </div>
-            {modoPreco === 'manual' ? (
-              <Input id={'custo-nfe-' + item.origem_id}
-                aria-label="Custo unitário corrigido"
-                type="number" min="0" step="any" placeholder="Informe o custo por unidade-base"
-                value={e.custo_unitario_base ?? ''}
-                onChange={ev => setEdicoes(prev => ({
-                  ...prev,
-                  [item.origem_id]: {
-                    ...prev[item.origem_id],
-                    custo_unitario_base: ev.target.value, custo_alterado: true,
-                  },
-                }))} />
-            ) : (
-              <div className="rounded-md bg-muted/30 px-2 py-1.5 text-[11px]">
-                {origemEfetiva === 'nota'
-                  ? custoFiscalBase !== null
-                    ? `Preço fiscal da entrada: ${money(custoFiscalBase)} / ${unidadeBase}. O motor recalcula a média.`
-                    : 'Valor da nota indisponível ou conversão ainda não configurada.'
-                  : precoCadastrado !== null
-                    ? `Sem alterar a média: usa o custo vigente de ${money(precoCadastrado)} / ${unidadeBase}, conferido novamente na aprovação.`
-                    : 'Entrada sem preço: será registrada como custo pendente. A primeira NF com preço permitirá valorizar o saldo remanescente.'}
-              </div>
-            )}
-          </div>
+            <p className="text-[11px] text-muted-foreground">{semCusto
+              ? (precoCadastrado !== null
+                ? 'Sem preço fiscal: o motor usa a média vigente na aprovação, sem alterá-la.'
+                : 'Sem preço fiscal e sem média cadastrada: entrada com custo pendente.')
+              : (!produto ? 'Selecione o produto para conferir o custo na unidade-base.'
+                : custoFiscalBase === null ? 'Confira a conversão ou recupere os dados fiscais pelo XML.'
+                  : 'Preço fiscal aplicado automaticamente. O motor recalcula o preço médio ponderado.')}</p>
+           </div>
           </div>
            <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2">
             <Button className="shrink-0" disabled={!!saving || !e.produto_id || !e.deposito_id} onClick={() => aprovar(item)}><Check className="mr-1 h-4 w-4" /> Aprovar entrada</Button>

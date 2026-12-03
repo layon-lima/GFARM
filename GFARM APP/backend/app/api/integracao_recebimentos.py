@@ -78,10 +78,9 @@ class Aprovar(BaseModel):
     quantidade: Decimal | None = Field(default=None, gt=0)
     unidade: str | None = None
     fator_conversao: Decimal | None = Field(default=None, gt=0)
-    # "nota" usa o preco fiscal convertido; "cadastro" usa o custo
-    # atual de Produto.custo_unitario; "manual" exige preco informado.
-    # A opcao escolhida se refere ao custo da NOVA ENTRADA, nao a
-    # reavaliacao dos saldos antigos, que continua sob controle do motor.
+    # Campos legados aceitos para compatibilidade com clientes antigos.
+    # Não influenciam o custo: o servidor usa exclusivamente os dados fiscais
+    # da pendência ou a média vigente quando a nota não possui preço.
     origem_custo: Literal["auto", "nota", "cadastro", "manual"] = "auto"
     custo_unitario_base: Decimal | None = Field(default=None, ge=0)
     validade: date | None = None
@@ -412,24 +411,15 @@ def aprovar(origem_id: str, dados: Aprovar, user: User = Depends(get_current_use
     # desatualizado quando outra NF foi aprovada segundos antes).
     # Se ainda nao existe custo medio, registra entrada fisica com custeio
     # pendente, distinguindo-a de NF cujo valor fiscal e legitimamente zero.
-    origem_custo = dados.origem_custo
-    if origem_custo in ("auto", "nota") and dados.custo_unitario_base is not None:
-        origem_custo = "manual"  # compativel com formulario anterior
-    sem_valor_fiscal = payload.get("valor_unitario") in (None, "") and payload.get("valor_total") in (None, "")
-    usar_medio_atual = origem_custo == "cadastro" or (origem_custo == "auto" and sem_valor_fiscal)
+    usar_medio_atual = (
+        payload.get("valor_unitario") in (None, "")
+        and payload.get("valor_total") in (None, "")
+    )
     custo = None
-    if origem_custo == "manual":
-        if dados.custo_unitario_base is None:
-            raise HTTPException(422, "Informe o custo unitário corrigido.")
-        custo = dados.custo_unitario_base
-        classificacao_custo = "manual"
-    elif usar_medio_atual:
-        # A quantidade é valorizada pela média do produto, sem modificar
-        # sua media. Se for zero/desconhecida, o registro fica pendente.
+    if usar_medio_atual:
         classificacao_custo = "medio_provisorio"
     else:
         try:
-            # Nao confundir falta de preco com preco fiscal 0.
             custo = custo_unitario_na_base(payload, fator)
         except DadosFiscaisIncompativeis as err:
             raise HTTPException(422, str(err)) from err

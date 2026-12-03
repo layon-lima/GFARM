@@ -206,6 +206,42 @@ class AprovarSemTransacaoImplícitaTest(unittest.TestCase):
         self.assertEqual(resultado["status"], "APROVADO")
         self.assertEqual(len(chamado), 1)
 
+    def test_cliente_legado_nao_pode_substituir_preco_fiscal_por_media(self):
+        self.dados.origem_custo = "cadastro"
+        with (patch("app.api.integracao_recebimentos._exigir_revisor"),
+              patch("app.api.integracao_recebimentos._row", return_value=self.row),
+              patch("app.api.integracao_recebimentos.movimentar_estoque",
+                    return_value=SimpleNamespace(id="doc-fiscal")) as motor):
+            aprovar("controles:fiscal-obrigatorio", self.dados, user=self.usuario, db=self.db)
+        item = motor.call_args.kwargs["itens"][0]
+        self.assertEqual(item["custo_unitario"], "6")
+        self.assertEqual(item["origem_custo_recebimento"], "fiscal")
+        self.assertNotIn("usar_custo_medio_atual", item)
+
+    def test_cliente_legado_nao_pode_informar_preco_manual(self):
+        self.dados.origem_custo = "manual"
+        self.dados.custo_unitario_base = Decimal("99")
+        with (patch("app.api.integracao_recebimentos._exigir_revisor"),
+              patch("app.api.integracao_recebimentos._row", return_value=self.row),
+              patch("app.api.integracao_recebimentos.movimentar_estoque",
+                    return_value=SimpleNamespace(id="doc-fiscal")) as motor):
+            aprovar("controles:fiscal-sem-edicao", self.dados, user=self.usuario, db=self.db)
+        item = motor.call_args.kwargs["itens"][0]
+        self.assertEqual(item["custo_unitario"], "6")
+        self.assertEqual(item["origem_custo_recebimento"], "fiscal")
+
+    def test_preco_fiscal_zero_nao_e_confundido_com_ausencia_de_preco(self):
+        self.row["dados"].update(valor_total="0", valor_unitario="0")
+        with (patch("app.api.integracao_recebimentos._exigir_revisor"),
+              patch("app.api.integracao_recebimentos._row", return_value=self.row),
+              patch("app.api.integracao_recebimentos.movimentar_estoque",
+                    return_value=SimpleNamespace(id="doc-zero")) as motor):
+            aprovar("controles:fiscal-zero", self.dados, user=self.usuario, db=self.db)
+        item = motor.call_args.kwargs["itens"][0]
+        self.assertEqual(Decimal(item["custo_unitario"]), Decimal("0"))
+        self.assertEqual(item["origem_custo_recebimento"], "fiscal")
+        self.assertNotIn("usar_custo_medio_atual", item)
+
     def test_erro_de_negocio_nao_produz_http_500_nem_marca_aprovado(self):
         with (patch("app.api.integracao_recebimentos._exigir_revisor"),
               patch("app.api.integracao_recebimentos._row", return_value=self.row),
