@@ -504,12 +504,12 @@ export default function RecebimentosPendentes() {
 
   if (!permitido) return <Card className="p-4">Somente administradores autorizados podem aprovar recebimentos do Meus Controles.</Card>;
 
-  return <div className="space-y-3 p-3 lg:p-5">
+  return <div className="gfarm-recebimentos space-y-2 p-3 lg:px-4 lg:py-2.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
         <Link to="/movimentacoes" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"><ChevronLeft className="h-4 w-4" /> Movimentos</Link>
-        <h1 className="text-xl font-semibold">Recebimentos do Meus Controles</h1>
-        <p className="text-xs text-muted-foreground">Nada altera o saldo até sua aprovação. Confira produto, quantidade, local e custo. <span className="font-semibold">· Busca inteligente v2</span></p>
+        <h1 className="text-xl font-semibold">Recebimentos por controle</h1>
+        <p className="text-xs text-muted-foreground">Confira os dados antes de aprovar a entrada no estoque.</p>
       </div>
       <div className="flex items-center gap-2">
         <select className="h-9 rounded-md border bg-background px-2 text-sm" value={status} onChange={e => setStatus(e.target.value)}>
@@ -605,16 +605,40 @@ export default function RecebimentosPendentes() {
           ? precoFiscalParaInput(precoCadastrado)
           : precoFiscalParaInput(custoFiscalBase);
       const unidadeBase = produto?.unidade || d.unidade || 'unidade';
-      return <Card key={item.origem_id} className="space-y-3 border-border/70 p-3">
-        <div className="flex flex-wrap justify-between gap-2">
+      return <Card key={item.origem_id} className="gfarm-recebimento-card min-w-0 space-y-2 border-border/70 p-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
           <div>
             <div className="text-sm font-semibold">NF {d.numero_nota} {d.serie ? '· Série ' + d.serie : ''}</div>
             <div className="text-xs text-muted-foreground">Pedido {d.numero_pedido || '—'} · Recebido em {d.data_recebimento || '—'}</div>
           </div>
-          <span className="text-xs font-semibold">{item.status}</span>
+          <div className="min-w-0 grow basis-full lg:basis-[480px] lg:max-w-[780px]">
+              <div className="text-[10px] text-muted-foreground">Chave de acesso da NF-e</div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="min-w-0 break-all font-mono text-xs">{d.chave_acesso || 'Não informada'}</span>
+                {d.custo_origem === 'xml_conferido' && <span className="text-[11px] font-semibold text-emerald-700">XML conferido</span>}
+                {['quantidade_e_unidade_unicas', 'item_unico_da_nota'].includes(d.identificacao_fiscal) && (
+                  <span className="text-[11px] font-semibold text-amber-700">
+                    {d.identificacao_fiscal === 'item_unico_da_nota'
+                      ? 'Item único da NF-e — confira o produto fiscal'
+                      : 'Produto vinculado pela quantidade e unidade — confira o nome fiscal'}
+                  </span>
+                )}
+                {linkFazenda ? (
+                  <button type="button"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-background px-2 py-1 text-xs font-semibold text-primary hover:bg-muted"
+                    title="Abrir o FSist diretamente e capturar automaticamente o XML da NF-e"
+                    onClick={() => abrirFSist(item)}>
+                    <ExternalLink className="h-3.5 w-3.5" /> FSist · Capturar XML
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">Consulta disponível com chave válida de 44 dígitos.</span>
+                )}
+              </div>
+            </div>
+          <span className="shrink-0 text-xs font-semibold">{item.status}</span>
         </div>
-        <div className="rounded-lg border border-border/70 bg-muted/10 p-3 text-sm">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-3 xl:grid-cols-5">
+        <div className="rounded-lg border border-border/70 bg-muted/10 px-2.5 py-1.5 text-sm">
+          <div className="grid grid-cols-2 items-start gap-x-3 gap-y-1.5 md:grid-cols-3 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)_minmax(0,.85fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div className="min-w-0">
               <div className="text-[11px] text-muted-foreground">Produto da NF-e</div>
               <div className="font-semibold">{d.produto || '—'}</div>
@@ -635,30 +659,7 @@ export default function RecebimentosPendentes() {
               <div className="text-[11px] text-muted-foreground">Valor total</div>
               <div className="font-semibold">{money(d.valor_total)}</div>
             </div>
-            <div className="col-span-2 border-t pt-2 md:col-span-3 xl:col-span-5">
-              <div className="mb-1 text-[11px] text-muted-foreground">Chave de acesso da NF-e</div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 break-all font-mono text-xs">{d.chave_acesso || 'Não informada'}</span>
-                {d.custo_origem === 'xml_conferido' && <span className="text-[11px] font-semibold text-emerald-700">XML conferido</span>}
-                {['quantidade_e_unidade_unicas', 'item_unico_da_nota'].includes(d.identificacao_fiscal) && (
-                  <span className="text-[11px] font-semibold text-amber-700">
-                    {d.identificacao_fiscal === 'item_unico_da_nota'
-                      ? 'Item único da NF-e — confira o produto fiscal'
-                      : 'Produto vinculado pela quantidade e unidade — confira o nome fiscal'}
-                  </span>
-                )}
-                {linkFazenda ? (
-                  <button type="button"
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-background px-2 py-1 text-xs font-semibold text-primary hover:bg-muted"
-                    title="Abrir o FSist diretamente e capturar automaticamente o XML da NF-e"
-                    onClick={() => abrirFSist(item)}>
-                    <ExternalLink className="h-3.5 w-3.5" /> Abrir FSist e capturar XML
-                  </button>
-                ) : (
-                  <span className="text-[11px] text-muted-foreground">Consulta disponível com chave válida de 44 dígitos.</span>
-                )}
-              </div>
-            </div>
+            
           </div>
           {d.custo_origem === 'xml_conferido' && (
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t pt-2 text-[11px] text-muted-foreground">
@@ -707,7 +708,10 @@ export default function RecebimentosPendentes() {
                     : 'Custo informado'}</p>
             ) : null}
           </div>
-        ) : <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4">
+        ) : <div className="space-y-2">
+          <div className="grid min-w-0 items-start gap-2 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+            <div className="grid min-w-0 grid-cols-1 items-start gap-x-2 gap-y-1.5 sm:grid-cols-12">
+              <div className="min-w-0 sm:col-span-5">
           <EscolherProdutoDaNota
             dados={{ ...d, origem_id: item.origem_id,
               produto: d.divergencia_produto_xml ? d.produto_xml : d.produto }}
@@ -724,25 +728,26 @@ export default function RecebimentosPendentes() {
             onCreate={() => setCriandoProdutoDe(item)}
             podeCadastrar={podeCadastrar}
           />
-          <label className="space-y-1 text-xs">Depósito de destino
+              </div>
+          <label className="min-w-0 space-y-1 text-xs sm:col-span-4">Depósito de destino
             <QuickCreateField config={{type:'deposito',setorId:produto?.setor_id}} disabled={!produto} onCreated={r => alterar(item.origem_id,'deposito_id',r.id)}><select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={e.deposito_id || ''} onChange={ev => alterar(item.origem_id, 'deposito_id', ev.target.value)}>
               <option value="">Selecione depósito</option>
               {optsDepositos.map(dep => <option key={dep.id} value={dep.id}>{dep.numero || ''} {dep.nome || ''}</option>)}
             </select></QuickCreateField>
           </label>
-          <label className="space-y-1 text-xs">Gaveta
+          <label className="min-w-0 space-y-1 text-xs sm:col-span-3">Gaveta
             <QuickCreateField config={{type:'gaveta',depositoId:e.deposito_id}} disabled={!e.deposito_id} onCreated={r => alterar(item.origem_id,'gaveta_id',r.id)}><select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={e.gaveta_id || ''} onChange={ev => alterar(item.origem_id, 'gaveta_id', ev.target.value)}>
               <option value="">Sem gaveta</option>
               {optsGavetas.map(gav => <option key={gav.id} value={gav.id}>{gav.numero || ''} {gav.nome || ''}</option>)}
             </select></QuickCreateField>
           </label>
-          <label className="space-y-1 text-xs">Quantidade
+          <label className="min-w-0 space-y-1 text-xs sm:col-span-3">Quantidade
             <Input type="number" min="0.001" step="any" value={e.quantidade || ''} onChange={ev => alterar(item.origem_id, 'quantidade', ev.target.value)} />
           </label>
-          <label className="space-y-1 text-xs">Unidade da nota
+          <label className="min-w-0 space-y-1 text-xs sm:col-span-2">Unidade da nota
             <Input value={e.unidade || ''} onChange={ev => alterar(item.origem_id, 'unidade', ev.target.value)} />
           </label>
-          <label className="space-y-1 text-xs">
+          <label className="min-w-0 space-y-1 text-xs sm:col-span-4">
             Conversão para unidade-base
             <Input type="number" min="0.000001" step="any"
               placeholder={fatorPadrao !== null ? 'Padrão da NF-e' : 'Fator opcional'}
@@ -758,12 +763,26 @@ export default function RecebimentosPendentes() {
                 : 'Para caixas, sacos ou outras embalagens sem equivalência física, informe o fator cadastrado.'}
             </span>
           </label>
-          <div className="space-y-2 text-xs md:col-span-2">
+          <label className="min-w-0 space-y-1 text-xs sm:col-span-3">Validade
+            <Input
+              type="text" inputMode="numeric" autoComplete="off" maxLength={10}
+              placeholder="010126 ou 01012026"
+              value={e.validade || ''}
+              onChange={ev => alterar(item.origem_id, 'validade', ev.target.value)}
+              onBlur={ev => {
+                const normalizada = interpretarValidadeLivre(ev.target.value);
+                if (normalizada) alterar(item.origem_id, 'validade', normalizada.exibicao);
+              }}
+            />
+            <span className="block text-[10px] text-muted-foreground">Digite livremente; formatação ao sair do campo.</span>
+          </label>
+            </div>
+           <div className="min-w-0 space-y-1.5 rounded-lg border border-border/70 bg-muted/10 p-2 text-xs">
             <div className="font-medium">Custo da entrada (R$ / {unidadeBase})</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               <button type="button" disabled={!produto || custoFiscalBase === null}
                 onClick={() => alterar(item.origem_id, 'origem_custo', 'nota')}
-                className={'rounded-md border p-2 text-left transition-colors disabled:opacity-50 ' +
+                className={'min-w-0 rounded-md border px-2 py-1.5 text-left transition-colors disabled:opacity-50 ' +
                   (origemEfetiva === 'nota' ? 'border-primary bg-primary/5' : 'bg-background hover:bg-muted/40')}>
                 <span className="block text-[10px] text-muted-foreground">Preço da NF-e</span>
                 <span className="block font-semibold">{money(custoFiscalBase)}</span>
@@ -771,7 +790,7 @@ export default function RecebimentosPendentes() {
               </button>
               <button type="button" disabled={!produto}
                 onClick={() => alterar(item.origem_id, 'origem_custo', 'cadastro')}
-                className={'rounded-md border p-2 text-left transition-colors disabled:opacity-50 ' +
+                className={'min-w-0 rounded-md border px-2 py-1.5 text-left transition-colors disabled:opacity-50 ' +
                   (origemEfetiva === 'cadastro' ? 'border-primary bg-primary/5' : 'bg-background hover:bg-muted/40')}>
                 <span className="block text-[10px] text-muted-foreground">Custo médio cadastrado</span>
                 <span className="block font-semibold">
@@ -822,23 +841,11 @@ export default function RecebimentosPendentes() {
               </div>
             )}
           </div>
-          <label className="space-y-1 text-xs">Validade
-            <Input
-              type="text" inputMode="numeric" autoComplete="off" maxLength={10}
-              placeholder="010126 ou 01012026"
-              value={e.validade || ''}
-              onChange={ev => alterar(item.origem_id, 'validade', ev.target.value)}
-              onBlur={ev => {
-                const normalizada = interpretarValidadeLivre(ev.target.value);
-                if (normalizada) alterar(item.origem_id, 'validade', normalizada.exibicao);
-              }}
-            />
-            <span className="block text-[10px] text-muted-foreground">Digite livremente; formatação ao sair do campo.</span>
-          </label>
-          <div className="flex gap-2 md:col-span-2 xl:col-span-4">
-            <Button disabled={!!saving || !e.produto_id || !e.deposito_id} onClick={() => aprovar(item)}><Check className="mr-1 h-4 w-4" /> Aprovar entrada</Button>
-            <Input placeholder="Motivo obrigatório para recusar" value={recusas[item.origem_id] || ''} onChange={ev => setRecusas(v => ({ ...v, [item.origem_id]: ev.target.value }))} />
-            <Button variant="outline" disabled={!!saving || item.status !== 'PENDENTE'} onClick={() => recusar(item)}><XCircle className="mr-1 h-4 w-4" /> Recusar</Button>
+          </div>
+           <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2">
+            <Button className="shrink-0" disabled={!!saving || !e.produto_id || !e.deposito_id} onClick={() => aprovar(item)}><Check className="mr-1 h-4 w-4" /> Aprovar entrada</Button>
+            <Input className="min-w-[150px] flex-1" placeholder="Motivo obrigatório para recusar" value={recusas[item.origem_id] || ''} onChange={ev => setRecusas(v => ({ ...v, [item.origem_id]: ev.target.value }))} />
+            <Button className="shrink-0" variant="outline" disabled={!!saving || item.status !== 'PENDENTE'} onClick={() => recusar(item)}><XCircle className="mr-1 h-4 w-4" /> Recusar</Button>
           </div>
         </div>}
       </Card>;
