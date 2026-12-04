@@ -3,6 +3,7 @@
 import { useEffect, useCallback } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { api } from '@/api/apiClient';
+import { mobileDevice } from '@/lib/mobileOfflineStore';
 import { queryClientInstance } from '@/lib/query-client';
 // Ordem/limite padrão de cada entidade (espelha o que as telas já usavam).
 export const DEFAULTS = {
@@ -163,6 +164,7 @@ export function useEntidades(config = {}) {
     queries: resolved.map(({ name, opts }) => ({
       queryKey: keyOf(name, opts),
       queryFn: fetcher(name, opts),
+      networkMode: mobileDevice() ? 'always' : 'online',
       staleTime: 0,
       gcTime: 5 * 60_000,
       refetchOnWindowFocus: true,
@@ -207,6 +209,7 @@ export function prefetchEntidades(user) {
       queryClientInstance.prefetchQuery({
         queryKey: keyOf(name, opts),
         queryFn: fetcher(name, opts),
+        networkMode: mobileDevice() ? 'always' : 'online',
         staleTime: 60_000,
       });
 

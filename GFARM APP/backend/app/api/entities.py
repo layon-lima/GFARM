@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 import re
+import json
+import math
 import unicodedata
 from typing import Any
 
@@ -863,6 +865,123 @@ def _validar_update_abastecimento(
     dados_limpos[
         "numero_mov"
     ] = documento.numero
+
+
+# Inventário offline: sincroniza apenas conferências, nunca movimentações.
+_INV_FIELDS = {"numero","data","data_fechamento","setor_id","setor_nome","criterios","criterios_descricao","itens","total_itens","total_acertos","total_divergencias","resultado","status","responsavel","observacao"}
+_INV_ITEM_FIELDS = {"inventario_id","produto_id","codigo","nome","unidade","qtd_sistema","qtd_contada","responsavel","data"}
+
+def _inv_snapshot(db, doc, lock=False):
+    stmt=select(InventarioItem).where(InventarioItem.inventario_id==doc.id).order_by(InventarioItem.id)
+    if lock:
+        stmt=stmt.with_for_update()
+    return {"doc":serializar(doc),"items":[serializar(i) for i in db.scalars(stmt).all()]}
+
+def _inv_version(s):
+    if s is None:
+        return None
+    def v(row):
+        stamp=row.get("updated_date")
+        if isinstance(stamp,str):
+            stamp=datetime.fromisoformat(stamp.replace("Z","+00:00"))
+        return (row["id"],stamp)
+    return (v(s["doc"]),sorted(v(i) for i in s["items"]))
+
+def _inv_fields(model,data,fields):
+    return preparar_dados(model,{k:v for k,v in data.items() if k in fields})
+
+def _inv_matches(current,desired):
+    if not current or current["doc"]["id"]!=desired["doc"]["id"]:
+        return False
+    if any(current["doc"].get(k)!=v for k,v in _inv_fields(Inventario,desired["doc"],_INV_FIELDS).items()):
+        return False
+    by_id={i["id"]:i for i in current["items"]}
+    return set(by_id)=={i["id"] for i in desired["items"]} and all(all(by_id[i["id"]].get(k)==v for k,v in _inv_fields(InventarioItem,i,_INV_ITEM_FIELDS).items()) for i in desired["items"])
+
+@router.get("/Inventario/offline/{inventario_id}")
+def inventario_offline_obter(inventario_id:str,current_user:User=Depends(get_current_user),db:Session=Depends(get_db)):
+    exigir_leitura_entidade(current_user,"Inventario")
+    exigir_leitura_entidade(current_user,"InventarioItem")
+    doc=db.get(Inventario,inventario_id)
+    if doc is None:
+        raise HTTPException(404,"Inventário não encontrado.")
+    return _inv_snapshot(db,doc)
+
+@router.post("/Inventario/offline/{inventario_id}")
+def inventario_offline_salvar(inventario_id:str,dados:dict[str,Any],current_user:User=Depends(get_current_user),db:Session=Depends(get_db)):
+    exigir_mutacao_entidade(current_user,"Inventario")
+    exigir_mutacao_entidade(current_user,"InventarioItem")
+    try:
+        desired=dados["desired"]
+        payload=desired["doc"]
+        itens=desired["items"]
+        if payload["id"]!=inventario_id or not isinstance(itens,list) or len(itens)>20000:
+            raise ValueError()
+        fields=_inv_fields(Inventario,payload,_INV_FIELDS)
+        criterios=json.loads(fields.get("criterios") or "{}")
+        if not fields.get("setor_id") or criterios.get("setor_id")!=fields["setor_id"] or not criterios.get("deposito_id") or fields.get("status") not in ("aberto","concluido"):
+            raise ValueError()
+        if len({i["id"] for i in itens})!=len(itens) or len({i["produto_id"] for i in itens})!=len(itens):
+            raise ValueError()
+        for i in itens:
+            if i["inventario_id"]!=inventario_id or not i["id"] or not math.isfinite(float(i["qtd_contada"])) or float(i["qtd_contada"])<0:
+                raise ValueError()
+        version=_inv_version(dados["base"])
+    except (KeyError,TypeError,ValueError,AttributeError,OverflowError):
+        raise HTTPException(422,"Dados de inventário offline inválidos.")
+    setor=db.scalar(select(Setor).where(Setor.id==fields["setor_id"]).with_for_update())
+    if setor is None or db.get(Deposito,criterios["deposito_id"]) is None:
+        raise HTTPException(409,"Setor ou depósito não existe mais.")
+    doc=db.scalar(select(Inventario).where(Inventario.id==inventario_id).with_for_update())
+    current=_inv_snapshot(db,doc,True) if doc else None
+    if _inv_matches(current,desired):
+        return current
+    if _inv_version(current)!=version:
+        raise HTTPException(409,"Inventário alterado em outro aparelho. Contagem local preservada.")
+    if doc is not None:
+        if doc.status=="concluido" or doc.setor_id!=fields["setor_id"] or doc.numero!=fields.get("numero") or json.loads(doc.criterios or "{}").get("deposito_id")!=criterios["deposito_id"]:
+            raise HTTPException(409,"Inventário concluído ou escopo alterado.")
+    else:
+        for aberto in db.scalars(select(Inventario).where(Inventario.setor_id==fields["setor_id"],Inventario.status=="aberto")).all():
+            try:
+                if json.loads(aberto.criterios or "{}").get("deposito_id")==criterios["deposito_id"]:
+                    raise HTTPException(409,"Já existe inventário aberto neste depósito. Contagem local preservada.")
+            except (ValueError,AttributeError):
+                continue
+    by_id={i["id"]:i for i in current["items"]} if current else {}
+    if not set(by_id).issubset({i["id"] for i in itens}):
+        raise HTTPException(409,"Não é permitido apagar contagens ao sincronizar.")
+    before=serializar(doc) if doc else None
+    if doc is None:
+        doc=Inventario(id=inventario_id,created_by_id=current_user.id,**fields)
+        db.add(doc)
+    else:
+        for k,v in fields.items():
+            setattr(doc,k,v)
+    db.flush()
+    for i in itens:
+        item=db.get(InventarioItem,i["id"])
+        values=_inv_fields(InventarioItem,i,_INV_ITEM_FIELDS)
+        if db.get(Produto,values["produto_id"]) is None:
+            raise HTTPException(409,"Produto removido do cadastro. Contagem preservada.")
+        if item is not None and (item.inventario_id!=inventario_id or item.produto_id!=values["produto_id"]):
+            raise HTTPException(409,"Identificador de contagem em conflito.")
+        if item is None:
+            item=InventarioItem(id=i["id"],created_by_id=current_user.id,**values)
+            db.add(item)
+            db.flush()
+            registrar_auditoria(db,usuario=current_user,acao="criar",entidade="InventarioItem",registro_id=item.id,depois=serializar(item))
+        elif any(getattr(item,k)!=v for k,v in values.items()):
+            old=serializar(item)
+            for k,v in values.items():
+                setattr(item,k,v)
+            db.flush()
+            registrar_auditoria(db,usuario=current_user,acao="atualizar",entidade="InventarioItem",registro_id=item.id,antes=old,depois=serializar(item))
+    db.flush()
+    registrar_auditoria(db,usuario=current_user,acao="atualizar" if before else "criar",entidade="Inventario",registro_id=doc.id,antes=before,depois=serializar(doc))
+    db.commit()
+    db.refresh(doc)
+    return _inv_snapshot(db,doc)
 
 
 @router.get("/{entidade}")

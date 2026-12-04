@@ -33,6 +33,8 @@ import MobileInformeLavoura from '@/pages/mobile/MobileInformeLavoura';
 import { BalancaProvider } from '@/lib/balancaContext';
 import { Toaster } from '@/components/ui/toaster';
 import { sincronizarAbastecimentosOffline } from '@/lib/abastecimentoOffline';
+import { syncInventories,warmInventories } from '@/lib/inventoryOffline';
+import { hasPermission } from '@/lib/permissions';
 
 function MobileOnly({ children }) {
   const isMobile = useIsMobile();
@@ -81,6 +83,7 @@ const AuthenticatedApp = () => {
         return;
       }
 
+      if(hasPermission(user,'page.inventario'))syncInventories(user.id).then(()=>warmInventories(user.id)).catch(()=>{});
       sincronizarAbastecimentosOffline({
         userId: user.id,
       }).catch(() => {
@@ -95,7 +98,7 @@ const AuthenticatedApp = () => {
     };
 
     sincronizar();
-
+    const timer=window.setInterval(sincronizar,15000);
     window.addEventListener('online', sincronizar);
     window.addEventListener('focus', sincronizar);
     window.addEventListener('pageshow', sincronizar);
@@ -105,6 +108,7 @@ const AuthenticatedApp = () => {
     );
 
     return () => {
+      window.clearInterval(timer);
       window.removeEventListener('online', sincronizar);
       window.removeEventListener('focus', sincronizar);
       window.removeEventListener('pageshow', sincronizar);

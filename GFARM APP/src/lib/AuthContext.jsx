@@ -7,6 +7,7 @@ import React, {
 
 import { api } from '@/api/apiClient';
 import { prefetchEntidades } from '@/lib/useEntidades';
+import { queryClientInstance } from '@/lib/query-client';
 
 
 const AuthContext = createContext();
@@ -123,6 +124,7 @@ export const AuthProvider = ({ children }) => {
 
 
   const logout = () => {
+    queryClientInstance.clear();
     setUser(null);
     setIsAuthenticated(false);
     writeCachedUser(null);

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'gfarm-pwa-v4-assets-rede';
+const CACHE_VERSION = 'gfarm-pwa-v5-offline-inventario';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const NEVER_CACHE_PREFIXES = [
@@ -6,8 +6,14 @@ const NEVER_CACHE_PREFIXES = [
   '/uploads/',
 ];
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(STATIC_CACHE),root=await fetch('/',{cache:'no-store'});
+    if(!root.ok)throw Error('Aplicativo indisponível');
+    const html=await root.clone().text();
+    const assets=[...new Set([...html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+\.(?:js|css))["']/g)].map(m=>m[1]))];
+    await cache.addAll(assets);await cache.put('/',root);await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -15,7 +21,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== STATIC_CACHE)
+          .filter((key) => key.startsWith('gfarm-pwa-') && key !== STATIC_CACHE)
           .map((key) => caches.delete(key))
       )
     )
@@ -73,6 +79,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if(url.pathname.startsWith('/assets/')&&(request.destination==='script'||request.destination==='style')){
+    event.respondWith(caches.open(STATIC_CACHE).then(async cache=>{const hit=await cache.match(request);if(hit)return hit;const res=await fetch(request);if(res.ok)await cache.put(request,res.clone());return res;}));return;
+  }
   // O navegador nunca deve exibir JS/CSS antigo depois de uma atualizacao:
   // rede primeiro, cache apenas para funcionamento offline.
   if (request.destination === 'script' || request.destination === 'style') {

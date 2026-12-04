@@ -1,3 +1,4 @@
+import { mobileRead, timedFetch } from "@/lib/mobileOfflineStore";
 const API_URL =
   import.meta.env.VITE_API_URL ||
   "/api";
@@ -22,7 +23,8 @@ async function request(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(
+  return mobileRead(path, options, token, async limited => {
+  const response = await (limited ? timedFetch : fetch)(
     `${API_URL}${path}`,
     {
       ...options,
@@ -50,6 +52,7 @@ async function request(path, options = {}) {
   }
 
   return data;
+  });
 }
 
 

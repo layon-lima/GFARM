@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { offlineEvent, connectionWeak } from '@/lib/mobileOfflineStore';
+import { inventoryRecords, overlayInventory, openInventory, createInventory, patchInventory, countInventory, requireSyncedInventory } from '@/lib/inventoryOffline';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -14,7 +16,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import SearchSelect from '@/components/SearchSelect';
-import { api } from '@/api/apiClient';
 import { useAuth } from '@/lib/AuthContext';
 import { useEntidades } from '@/lib/useEntidades';
 import { formatQtd, parseQtd } from '@/lib/format';
@@ -253,7 +254,10 @@ export default function MobileInventario() {
   const depositos = data.Deposito || [];
   const gavetas = data.Gaveta || [];
   const saldos = data.SaldoEstoque || [];
-  const inventarios = data.Inventario || [];
+  const [locais,setLocais]=useState([]);
+  const [redeFraca,setRedeFraca]=useState(connectionWeak);
+  useEffect(()=>{let active=true;const refresh=()=>{setRedeFraca(connectionWeak());inventoryRecords(user.id).then(rows=>{if(active)setLocais(rows);}).catch(()=>{});};refresh();window.addEventListener(offlineEvent,refresh);window.addEventListener('online',refresh);window.addEventListener('offline',refresh);return()=>{active=false;window.removeEventListener(offlineEvent,refresh);window.removeEventListener('online',refresh);window.removeEventListener('offline',refresh);};},[user.id]);
+  const inventarios=useMemo(()=>overlayInventory(data.Inventario||[],locais),[data.Inventario,locais]);
 
   const [view, setView] =
     useState('lista');
@@ -802,19 +806,6 @@ export default function MobileInventario() {
     setView('lista');
   }
 
-  async function carregarItens(
-    inventarioId
-  ) {
-    return (
-      await api.entities.InventarioItem.filter(
-        {
-          inventario_id:
-            inventarioId,
-        }
-      )
-    ) || [];
-  }
-
   async function abrirInventario(
     inventario
   ) {
@@ -834,10 +825,9 @@ export default function MobileInventario() {
     }
 
     try {
-      const its =
-        await carregarItens(
-          inventario.id
-        );
+      const snapshot=await openInventory(user.id,inventario);
+      inventario=snapshot.doc;
+      const its=snapshot.items;
 
       const escopo =
         parseCriterios(
@@ -887,14 +877,7 @@ export default function MobileInventario() {
     setSaving(true);
 
     try {
-      const abertos =
-        await api.entities.Inventario.filter(
-          {
-            status: 'aberto',
-          },
-          '-data',
-          200
-        );
+      const abertos=overlayInventory(data.Inventario||[],await inventoryRecords(user.id)).filter(i=>i.status==='aberto');
 
       const existente =
         (abertos || []).find(
@@ -969,11 +952,7 @@ export default function MobileInventario() {
           snapshot,
       };
 
-      const todos =
-        await api.entities.Inventario.list(
-          '-data',
-          500
-        );
+      const todos=inventarios;
 
       const setor =
         setorMap.get(
@@ -986,7 +965,7 @@ export default function MobileInventario() {
         );
 
       const criado =
-        await api.entities.Inventario.create(
+        await createInventory(user.id,
           {
             numero:
               nextInventarioNumber(
@@ -1058,8 +1037,7 @@ export default function MobileInventario() {
   ) {
     if (!doc) return;
 
-    await api.entities.Inventario.update(
-      doc.id,
+    await patchInventory(user.id,doc.id,
       {
         criterios:
           serializeCriterios(
@@ -1072,13 +1050,8 @@ export default function MobileInventario() {
   }
 
   async function upsertItemProduto(
-    produto,
-    quantidade
+    produto, quantidade, nextCriterios=null
   ) {
-    const existente =
-      itemMap.get(
-        produto.id
-      );
 
     const sistema =
       Number(
@@ -1108,35 +1081,9 @@ export default function MobileInventario() {
         new Date().toISOString(),
     };
 
-    let salvo;
-
-    if (existente) {
-      salvo =
-        await api.entities.InventarioItem.update(
-          existente.id,
-          payload
-        );
-    } else {
-      salvo =
-        await api.entities.InventarioItem.create(
-          {
-            inventario_id:
-              doc.id,
-            produto_id:
-              produto.id,
-            codigo:
-              produto.codigo,
-            nome:
-              produto.nome,
-            unidade:
-              produto.unidade ||
-              'un',
-            qtd_sistema:
-              qtdSistema,
-            ...payload,
-          }
-        );
-    }
+    if(!Number.isFinite(quantidade)||quantidade<0)throw Error('Quantidade inválida.');
+    const salvo=await countInventory(user.id,doc.id,{produto_id:produto.id,codigo:produto.codigo,nome:produto.nome,unidade:produto.unidade||'un',qtd_sistema:qtdSistema,...payload},nextCriterios?serializeCriterios(nextCriterios):null);
+    if(nextCriterios)setCriterios(nextCriterios);
 
     setItems((prev) => {
       const found =
@@ -1199,7 +1146,7 @@ export default function MobileInventario() {
 
       toast({
         title:
-          'Contagem salva',
+          'Contagem salva no aparelho',
       });
     } catch (error) {
       toast({
@@ -1292,14 +1239,7 @@ export default function MobileInventario() {
           progresso,
       };
 
-      await upsertItemProduto(
-        produto,
-        totalProduto
-      );
-
-      await salvarCriterios(
-        next
-      );
+      await upsertItemProduto(produto,totalProduto,next);
 
       setQuantidades(
         (prev) => ({
@@ -1310,7 +1250,7 @@ export default function MobileInventario() {
 
       toast({
         title:
-          'Contagem salva',
+          'Contagem salva no aparelho',
       });
     } catch (error) {
       toast({
@@ -1504,8 +1444,7 @@ export default function MobileInventario() {
           : 'divergente';
 
       const atualizado =
-        await api.entities.Inventario.update(
-          doc.id,
+        await patchInventory(user.id,doc.id,
           {
             itens:
               JSON.stringify(
@@ -1534,7 +1473,8 @@ export default function MobileInventario() {
 
       toast({
         title:
-          'Inventário concluído',
+          'Inventário salvo no aparelho',
+        description:'Sincronização automática quando houver conexão.',
       });
     } catch (error) {
       toast({
@@ -1561,10 +1501,11 @@ export default function MobileInventario() {
     setAplicando(true);
 
     try {
+      const docConfirmado=await requireSyncedInventory(user.id,doc.id);
       const resposta =
         await aplicarAjusteInventario(
           {
-            inventario: doc,
+            inventario: docConfirmado,
             itens:
               resultado.itens,
             produtos,
@@ -2953,6 +2894,7 @@ export default function MobileInventario() {
         </Button>
       </div>
 
+      {(redeFraca||locais.some(r=>r.pending))&&<div className="rounded-xl border bg-muted/30 p-2 text-xs text-muted-foreground">{redeFraca?'Modo offline · ':''}{locais.filter(r=>r.pending).length} inventário(s) aguardando sincronização. {locais.some(r=>r.error)?'Conflito: dados preservados.':''}</div>}
       {listaInventarios.length ===
       0 ? (
         <div className="rounded-2xl border bg-white px-4 py-10 text-center">
@@ -3029,6 +2971,7 @@ export default function MobileInventario() {
                             escopo.modo_contagem
                           )}`
                         : 'Concluído'}
+                      {locais.find(r=>r.desired.doc.id===inventario.id)?.pending&&<span className="block text-amber-700">{locais.find(r=>r.desired.doc.id===inventario.id)?.error?'Conflito · contagem preservada':'Aguardando sincronização'}</span>}
                     </span>
                   </span>
 

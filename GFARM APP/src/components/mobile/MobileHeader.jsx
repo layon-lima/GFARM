@@ -11,6 +11,8 @@ import { useNavigate } from 'react-router-dom';
 
 import GfarmMark from '@/components/GfarmMark';
 import { useAuth } from '@/lib/AuthContext';
+import { offlineEvent,connectionWeak } from '@/lib/mobileOfflineStore';
+import { inventoryStatus } from '@/lib/inventoryOffline';
 
 function inicialDoUsuario(user) {
   const nome =
@@ -29,6 +31,8 @@ export default function MobileHeader() {
 
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
+  const [sync,setSync]=useState({pending:0,errors:0,offline:false});
+  useEffect(()=>{let active=true;const refresh=()=>inventoryStatus(user.id).then(s=>{if(active)setSync({...s,offline:connectionWeak()});}).catch(()=>{if(active)setSync(s=>({...s,offline:connectionWeak()}));});refresh();for(const event of [offlineEvent,'online','offline'])window.addEventListener(event,refresh);return()=>{active=false;for(const event of [offlineEvent,'online','offline'])window.removeEventListener(event,refresh);};},[user.id]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -70,6 +74,7 @@ export default function MobileHeader() {
           <div className="mobile-app-header__farm">
             GFARM · Gestão de Estoque
           </div>
+          {(sync.offline||sync.pending>0)&&<div role="status" className="text-[10px] opacity-90">{sync.offline?'Offline':'Sincronizando'}{sync.pending?' · '+sync.pending+' inventário(s)':''}{sync.errors?' · '+sync.errors+' conflito(s)':''}</div>}
         </div>
       </div>
 
