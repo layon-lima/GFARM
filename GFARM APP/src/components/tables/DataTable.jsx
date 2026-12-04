@@ -56,9 +56,9 @@ export default function DataTable({
   const hasFooter = columns.some((c) => c.footer);
 
   return (
-    <div className={compact ? "gfarm-stock-grid flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border" : "w-full min-w-0 rounded-lg border overflow-hidden"}>
+    <div className={compact ? "gfarm-stock-grid flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border" : "w-full min-w-0 rounded-lg border overflow-hidden"}>
       {showToolbar && (
-        <div className={compact ? "flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b bg-muted/20 px-2 py-1" : "flex items-center justify-between gap-2 px-3 py-2 border-b bg-muted/40"}>
+        <div className={compact ? "gfarm-stock-toolbar flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b px-2 py-1" : "flex items-center justify-between gap-2 px-3 py-2 border-b bg-muted/40"}>
           {toolbarStart ?? <span className="text-xs text-muted-foreground flex items-center gap-1.5">
             <GripVertical className="w-3.5 h-3.5" />
             Arraste as colunas do cabeçalho para reordenar
@@ -71,7 +71,7 @@ export default function DataTable({
                 <Settings2 className="w-3.5 h-3.5" /> {toggleLabel}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-56" align="end">
+            <PopoverContent className={compact ? "gfarm-stock-glass-popover w-56 p-2.5" : "w-56"} align="end">
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-muted-foreground px-1 mb-1">Mostrar colunas</p>
                 {defaultOrder.map((key) => {

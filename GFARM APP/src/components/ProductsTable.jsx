@@ -535,7 +535,7 @@ export default function ProductsTable({
       </div>}
 
       {produtos.length > 0 && (
-        <div className={compact ? "flex shrink-0 flex-wrap items-center justify-between gap-1.5 px-2 py-0.5" : "flex flex-col gap-3 rounded-xl border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"}>
+        <div className={compact ? "gfarm-stock-pagination flex shrink-0 flex-wrap items-center justify-between gap-1.5 px-2 py-0.5" : "flex flex-col gap-3 rounded-xl border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"}>
           <div className="flex items-center gap-2 text-sm">
             <span className="text-muted-foreground">Exibir</span>
             <select

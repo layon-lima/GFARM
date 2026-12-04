@@ -112,7 +112,7 @@ export default function Dashboard() {
 
   return (
     <div className="gfarm-stock-search flex min-w-0 flex-col gap-2 px-3 py-2 md:h-full md:min-h-0 lg:px-4">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-card p-2">
+      <header className="gfarm-stock-searchbar flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-card p-2">
         <h1 className="flex shrink-0 items-center gap-1.5 text-lg font-semibold tracking-tight">
           <PackageSearch className="h-4 w-4 text-primary" /> Pesquisa de Estoque
         </h1>
@@ -124,7 +124,7 @@ export default function Dashboard() {
           />
         </div>
       </header>
-      <Card className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border p-1.5 shadow-none">
+      <Card className="gfarm-stock-panel flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border p-1.5 shadow-none">
         <ProductsTable compact
           produtos={filtered} setores={setores} maquinas={maquinas}
           gavetas={gavetas} depositos={depositos} statusMedia={statusMedia}

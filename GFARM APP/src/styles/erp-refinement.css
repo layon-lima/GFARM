@@ -255,28 +255,112 @@
   }
 }
 
-/* Pesquisa de estoque: grade delimitada como planilha, escopo local. */
+/* Pesquisa: uma superfície contínua de vidro, não uma planilha opaca.
+   Mantém o contraste do conteúdo e as divisórias de 1px. */
 @media screen {
-  .gfarm-stock-grid {
-    --stock-grid-line: hsl(var(--foreground) / .10);
-    --stock-grid-row-line: hsl(var(--foreground) / .13);
+  .gfarm-stock-search {
+    --stock-grid-line: hsl(var(--foreground) / .065);
+    --stock-grid-row-line: hsl(var(--foreground) / .095);
+    --stock-glass-edge: hsl(var(--foreground) / .12);
+    --stock-glass-surface: linear-gradient(150deg, hsl(var(--surface) / .83), hsl(var(--surface) / .53));
+    --stock-glass-band: linear-gradient(110deg, hsl(var(--surface) / .80), color-mix(in srgb, hsl(var(--surface)) 80%, var(--gf-gradient-accent, hsl(var(--primary))) 20%));
+    --stock-glass-stripe: hsl(var(--primary) / .025);
   }
-  html[data-erp-mode="dark"] .gfarm-stock-grid {
-    --stock-grid-line: hsl(var(--foreground) / .11);
-    --stock-grid-row-line: hsl(var(--foreground) / .15);
+  html[data-erp-mode="dark"] .gfarm-stock-search {
+    --stock-grid-line: hsl(var(--foreground) / .09);
+    --stock-grid-row-line: hsl(var(--foreground) / .12);
+    --stock-glass-edge: hsl(var(--foreground) / .16);
+    --stock-glass-surface: linear-gradient(150deg, hsl(var(--surface) / .95), hsl(var(--surface) / .74));
+    --stock-glass-band: linear-gradient(110deg, hsl(var(--surface)), color-mix(in srgb, hsl(var(--surface)) 88%, var(--gf-gradient-accent, hsl(var(--primary))) 12%));
+    --stock-glass-stripe: hsl(var(--foreground) / .022);
   }
-  .gfarm-stock-grid table { border-collapse: separate; border-spacing: 0; }
+  .erp-compact-workspace .gfarm-stock-search > :is(.gfarm-stock-searchbar,.gfarm-stock-panel) {
+    background: var(--stock-glass-surface);
+    border-color: var(--stock-glass-edge);
+    box-shadow: var(--gf-glass-shadow);
+  }
+  .gfarm-stock-search .gfarm-stock-grid {
+    background: transparent;
+    border-color: var(--stock-grid-row-line);
+    box-shadow: none;
+  }
+  .gfarm-stock-grid .gfarm-stock-toolbar {
+    background: hsl(var(--surface) / .22);
+    border-color: var(--stock-grid-row-line);
+  }
+  .gfarm-stock-grid table { border-collapse: separate; border-spacing: 0; background: transparent; }
+  .gfarm-stock-grid table > :is(thead,tbody,tfoot) > tr { border: 0; }
   .gfarm-stock-grid table :is(th, td) {
     border-right: 1px solid var(--stock-grid-line);
     border-bottom: 1px solid var(--stock-grid-row-line);
   }
-  .gfarm-stock-grid table > thead th {
-    border-bottom-color: hsl(var(--foreground) / .18);
-  }
   .gfarm-stock-grid table :is(th, td):last-child { border-right: 0; }
-  .gfarm-stock-grid table > thead { background: hsl(var(--secondary)); }
-  .gfarm-stock-grid table > tfoot { background: hsl(var(--secondary)); backdrop-filter: none; }
-  .gfarm-stock-filter-popover { background: hsl(var(--popover)) !important; border: 1px solid hsl(var(--border)); }
+  .erp-compact-workspace .gfarm-stock-search .gfarm-stock-grid table > :is(thead,tfoot) {
+    background: var(--stock-glass-band);
+    background-color: hsl(var(--surface));
+    box-shadow: var(--gf-glass-rim);
+  }
+  .gfarm-stock-grid table > thead th {
+    color: hsl(var(--foreground) / .78);
+    font-weight: 600;
+    border-bottom-color: var(--stock-glass-edge);
+  }
+  .gfarm-stock-grid table > tfoot {
+    backdrop-filter: none;
+    border: 0;
+  }
+  .gfarm-stock-grid table > tfoot td { border-top: 1px solid var(--stock-glass-edge); border-bottom: 0; }
+  .erp-compact-workspace .gfarm-stock-search .gfarm-stock-grid table > tbody > tr:not([data-state="selected"]) {
+    background: transparent;
+  }
+  .erp-compact-workspace .gfarm-stock-search .gfarm-stock-grid table > tbody > tr:nth-child(even):not([data-state="selected"]) {
+    background: var(--stock-glass-stripe);
+  }
+  .erp-compact-workspace .gfarm-stock-search .gfarm-stock-grid table > tbody > tr:not([data-state="selected"]):hover {
+    background: hsl(var(--primary) / .065);
+  }
+  .gfarm-stock-search .gfarm-stock-searchbar .glass-input,
+  .gfarm-stock-search .gfarm-stock-pagination select {
+    background: hsl(var(--surface) / .55);
+    border-color: var(--stock-glass-edge);
+    box-shadow: var(--gf-glass-rim);
+  }
+  .erp-compact-workspace .gfarm-stock-search :is(.gfarm-stock-toolbar,.gfarm-stock-pagination) button.glass-pill {
+    background: var(--gf-glass-toolbar);
+    border-color: var(--stock-glass-edge);
+    box-shadow: var(--gf-glass-rim);
+  }
+  .erp-compact-workspace .gfarm-stock-search :is(.gfarm-stock-toolbar,.gfarm-stock-pagination) button.glass-pill:not(:disabled):hover {
+    background: hsl(var(--primary) / .085);
+  }
+  .gfarm-stock-search .gfarm-stock-grid tbody td img {
+    border-color: var(--stock-grid-line);
+  }
+  /* Popovers are separate portal surfaces; no blur on each table cell.
+     Near-opaque base and moderate blur keep text legible over the grid. */
+  .gfarm-stock-glass-popover.gfarm-stock-glass-popover {
+    background: linear-gradient(145deg, hsl(var(--popover) / .96), hsl(var(--secondary) / .88)) !important;
+    border: 1px solid hsl(var(--foreground) / .14);
+    box-shadow: var(--gf-glass-rim), var(--gf-refined-raised);
+    -webkit-backdrop-filter: blur(16px) saturate(1.10);
+    backdrop-filter: blur(16px) saturate(1.10);
+  }
+  .gfarm-stock-glass-popover .glass-input {
+    background: hsl(var(--popover) / .58);
+    border-color: hsl(var(--foreground) / .16);
+    box-shadow: var(--gf-glass-rim);
+  }
+  .gfarm-stock-glass-popover .glass-input:focus-visible {
+    outline: none;
+    border-color: hsl(var(--ring) / .70);
+    box-shadow: 0 0 0 2px hsl(var(--ring) / .16);
+  }
+  .gfarm-stock-glass-popover .gfarm-stock-filter-done {
+    background: linear-gradient(135deg, hsl(var(--primary)), color-mix(in srgb, hsl(var(--primary)) 78%, var(--gf-gradient-accent, hsl(var(--primary)))));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .15);
+  }
+  .gfarm-stock-glass-popover .gfarm-stock-filter-done:hover { background: hsl(var(--primary) / .90); }
+  html[data-erp-mode="dark"] .gfarm-stock-grid :is(.text-emerald-700,.text-emerald-800):not(.bg-emerald-50) { color: #86efac; }
 }
 @media screen and (min-width: 768px) {
   .erp-compact-workspace .gfarm-stock-grid table th.h-10 { height: 30px; padding: 2px 5px; }

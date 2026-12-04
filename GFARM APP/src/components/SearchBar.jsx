@@ -147,7 +147,7 @@ export default function SearchBar({
       )}
 
       {showSuggestions && value.trim() && suggestions.length > 0 && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-popover shadow-xl">
+        <div className={(compact ? "gfarm-stock-glass-popover " : "") + "absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-popover shadow-xl"}>
           {suggestions.map((p, idx) => {
             const deposito = depositoResumo(p);
 

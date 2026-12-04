@@ -45,11 +45,11 @@ export default function StockColumnFilter({ column, filtros, setFiltros, data })
   return <Popover open={open} onOpenChange={v=>{setOpen(v);if(!v)setQuery('');}}>
     <PopoverTrigger asChild>
       <button type="button" title={'Filtrar '+column.label+(active?' (ativo)':'')} aria-label={'Filtrar '+column.label} aria-expanded={open}
-        className={'flex h-6 w-6 shrink-0 items-center justify-center rounded border transition-colors focus-visible:ring-2 focus-visible:ring-ring '+(active?'border-primary bg-primary text-primary-foreground':'border-transparent text-muted-foreground hover:border-border hover:bg-accent hover:text-foreground')}>
+        className={'flex h-6 w-6 shrink-0 items-center justify-center rounded border transition-colors focus-visible:ring-2 focus-visible:ring-ring '+(active?'border-primary/25 bg-primary/10 text-primary':'border-transparent text-muted-foreground hover:border-border/50 hover:bg-accent/60 hover:text-foreground')}>
         <Filter className={'h-3.5 w-3.5 '+(active?'fill-current':'')} />
       </button>
     </PopoverTrigger>
-    <PopoverContent align="start" className="gfarm-stock-filter-popover w-64 max-w-[calc(100vw-24px)] space-y-2 p-2.5" onKeyDown={e=>{if(e.key==='Enter' && type==='text')setOpen(false);}}>
+    <PopoverContent align="start" className="gfarm-stock-filter-popover gfarm-stock-glass-popover w-64 max-w-[calc(100vw-24px)] space-y-2 p-2.5" onKeyDown={e=>{if(e.key==='Enter' && type==='text')setOpen(false);}}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold">Filtrar {column.label}</span>
         {active && <button type="button" onClick={clear} className="text-xs text-primary underline">Limpar</button>}
@@ -69,7 +69,7 @@ export default function StockColumnFilter({ column, filtros, setFiltros, data })
       {type==='single' && <div className="space-y-0.5">
         {[{value:'',label:'Todos'},...options].map(o=><button key={o.value} type="button" onClick={()=>{set(key,o.value);setOpen(false);}} className={'block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-accent '+((filtros[key]||'')===o.value?'bg-primary/10 font-semibold text-primary':'')}>{o.label}</button>)}
       </div>}
-      {type!=='single' && <Button type="button" size="sm" className="h-8 w-full" onClick={()=>setOpen(false)}>Concluir</Button>}
+      {type!=='single' && <Button type="button" size="sm" className="gfarm-stock-filter-done h-8 w-full" onClick={()=>setOpen(false)}>Concluir</Button>}
     </PopoverContent>
   </Popover>;
 }
