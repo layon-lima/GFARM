@@ -33,6 +33,10 @@ export default function DataTable({
   containerClassName = 'max-h-[560px]',
   toggleLabel = 'Colunas',
   showToolbar = true,
+  compact = false,
+  toolbarStart,
+  toolbarActions,
+  renderColumnFilter,
 }) {
   const defaultOrder = columns.map((c) => c.key);
   const { order, toggle, reorder } = config;
@@ -52,13 +56,15 @@ export default function DataTable({
   const hasFooter = columns.some((c) => c.footer);
 
   return (
-    <div className="w-full min-w-0 rounded-lg border overflow-hidden">
+    <div className={compact ? "gfarm-stock-grid flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border" : "w-full min-w-0 rounded-lg border overflow-hidden"}>
       {showToolbar && (
-        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b bg-muted/40">
-          <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+        <div className={compact ? "flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b bg-muted/20 px-2 py-1" : "flex items-center justify-between gap-2 px-3 py-2 border-b bg-muted/40"}>
+          {toolbarStart ?? <span className="text-xs text-muted-foreground flex items-center gap-1.5">
             <GripVertical className="w-3.5 h-3.5" />
             Arraste as colunas do cabeçalho para reordenar
-          </span>
+          </span>}
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          {toolbarActions}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">
@@ -84,6 +90,7 @@ export default function DataTable({
               </div>
             </PopoverContent>
           </Popover>
+          </div>
         </div>
       )}
 
@@ -100,14 +107,17 @@ export default function DataTable({
                           <TableHead
                             ref={p.innerRef}
                             {...p.draggableProps}
-                            {...p.dragHandleProps}
+                            {...(!compact ? p.dragHandleProps : {})}
                             style={p.draggableProps.style}
                             className={`whitespace-nowrap select-none px-2 ${dragging ? 'cursor-grabbing' : 'cursor-grab'} ${col.align === 'right' ? 'text-right' : ''} ${col.headerClassName || ''}`}
                           >
-                            <span className="inline-flex items-center gap-1">
-                              <GripVertical className="w-3 h-3 text-muted-foreground/60" />
-                              {col.label}
-                            </span>
+                            <div className={compact ? "flex items-center justify-between gap-1" : "inline-flex items-center"}>
+                              <span {...(compact ? p.dragHandleProps : {})} className="inline-flex items-center gap-1">
+                                <GripVertical className="w-3 h-3 shrink-0 text-muted-foreground/60" />
+                                {col.label}
+                              </span>
+                              {compact && renderColumnFilter?.(col)}
+                            </div>
                           </TableHead>
                         )}
                       </Draggable>

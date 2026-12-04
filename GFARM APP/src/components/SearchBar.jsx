@@ -15,6 +15,7 @@ export default function SearchBar({
   saldos = [],
   setores = [],
   lotes = [],
+  compact = false,
 }) {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(-1);
@@ -117,7 +118,7 @@ export default function SearchBar({
       ref={containerRef}
       className="relative w-full"
     >
-      <Search className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+      <Search className={(compact ? "left-2.5 h-4 w-4" : "left-4 h-5 w-5") + " pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 text-muted-foreground"} />
 
       <Input
         value={value}
@@ -127,8 +128,8 @@ export default function SearchBar({
         }}
         onFocus={() => setShowSuggestions(true)}
         onKeyDown={handleKeyDown}
-        placeholder="Pesquisar por nome, código, referência, setor, depósito, máquina, gaveta, lote, unidade, quantidade, valor ou qualquer outro dado..."
-        className="h-12 bg-background pl-12 pr-11 text-sm"
+        placeholder={compact ? "Pesquisar por produto, código, referência, localização..." : "Pesquisar por nome, código, referência, setor, depósito, máquina, gaveta, lote, unidade, quantidade, valor ou qualquer outro dado..."}
+        className={compact ? "h-8 bg-background pl-8 pr-9 text-sm" : "h-12 bg-background pl-12 pr-11 text-sm"}
       />
 
       {value && (
@@ -139,7 +140,7 @@ export default function SearchBar({
             onChange('');
             setShowSuggestions(false);
           }}
-          className="absolute right-1.5 top-1/2 h-9 w-9 -translate-y-1/2"
+          className={(compact ? "right-0.5 h-7 w-7" : "right-1.5 h-9 w-9") + " absolute top-1/2 -translate-y-1/2"}
         >
           <X className="h-4 w-4" />
         </Button>

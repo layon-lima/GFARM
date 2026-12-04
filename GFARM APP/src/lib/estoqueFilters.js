@@ -109,6 +109,7 @@ export function filterProdutos(produtos, filtros, saldos = []) {
   const maqFilter = asArr(filtros.maquina_id);
   const unidadeFilter = asArr(filtros.unidade);
 
+  const nome = normalizeText(filtros.nome);
   const codigo = normalizeText(filtros.codigo);
   const referencia = normalizeText(filtros.referencia);
 
@@ -132,6 +133,10 @@ export function filterProdutos(produtos, filtros, saldos = []) {
   if (unidadeFilter.length) {
     base = base.filter((p) => unidadeFilter.includes(p.unidade));
   }
+
+  if (nome) base = base.filter(p => normalizeText(p.nome).includes(nome));
+  if (filtros.imagem === 'com') base = base.filter(p => Boolean(p.foto_url));
+  if (filtros.imagem === 'sem') base = base.filter(p => !p.foto_url);
 
   if (codigo) {
     base = base.filter((p) =>
@@ -298,6 +303,16 @@ export function filterProdutos(produtos, filtros, saldos = []) {
       if (valorTotalMax !== null && value > valorTotalMax) return false;
       return true;
     });
+  }
+
+  for (const [key, getValue] of [
+    ['reservado', p => Number(p.quantidade_reservada) || 0],
+    ['disponivel', p => p.quantidade_disponivel !== undefined ? Number(p.quantidade_disponivel) || 0 : Number(p.quantidade) || 0],
+  ]) {
+    const min = parseNumeroFiltro(filtros[key + '_min']);
+    const max = parseNumeroFiltro(filtros[key + '_max']);
+    if (min !== null) rows = rows.filter(p => getValue(p) >= min);
+    if (max !== null) rows = rows.filter(p => getValue(p) <= max);
   }
 
   if (filtros.estoque) {

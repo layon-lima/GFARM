@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { PackageSearch } from 'lucide-react';
-import FilterBar from '@/components/FilterBar';
+import StockColumnFilter, { hasStockFilters } from '@/components/StockColumnFilter';
 import ProductsTable from '@/components/ProductsTable';
 import SearchBar from '@/components/SearchBar';
 import { useEntidades } from '@/lib/useEntidades';
-import { filterProdutos, matchTerm } from '@/lib/estoqueFilters';
+import { filterProdutos, matchTerm, getStatusEstoque } from '@/lib/estoqueFilters';
 
 const FILTROS_INICIAIS = {
+  nome: '',
+  imagem: '',
+  reservado_min: '', reservado_max: '',
+  disponivel_min: '', disponivel_max: '',
   setor_id: [],
   estoque: '',
   deposito_id: [],
@@ -49,11 +53,11 @@ export default function Dashboard() {
   } = data;
 
   const porFiltros = useMemo(
-    () => filterProdutos(produtos, filtros, saldos),
+    () => filterProdutos(produtos, { ...filtros, estoque: '' }, saldos),
     [produtos, filtros, saldos]
   );
 
-  const filtered = useMemo(() => {
+  const pesquisados = useMemo(() => {
     const termos = busca
       .split(',')
       .map((t) => t.trim())
@@ -86,6 +90,18 @@ export default function Dashboard() {
     lotes,
   ]);
 
+  // Status is classified against the same search result before the status
+  // filter, so a selected status cannot change merely by selecting itself.
+  const statusMedia = useMemo(() => {
+    const positivos = pesquisados.filter(p => Number(p.quantidade) > 0);
+    return positivos.reduce((sum, p) => sum + Number(p.quantidade), 0) / (positivos.length || 1);
+  }, [pesquisados]);
+  const filtered = useMemo(() => filtros.estoque
+    ? pesquisados.filter(p => getStatusEstoque(p.quantidade, statusMedia) === filtros.estoque)
+    : pesquisados, [pesquisados, filtros.estoque, statusMedia]);
+  const filterData = { setores, maquinas, gavetas, depositos, produtos };
+  const activeFilters = hasStockFilters(filtros);
+
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center py-20">
@@ -95,65 +111,27 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-3 px-3 py-3 lg:px-4 xl:px-5">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-primary">
-            <PackageSearch className="h-5 w-5" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.16em]">
-              Consulta de estoque
-            </span>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">
-            Pesquisa de Estoque
-          </h1>
-        </div>
-
-      </header>
-
-      <Card className="rounded-2xl border p-3 shadow-none">
-        <SearchBar
-          value={busca}
-          onChange={setBusca}
-          produtos={porFiltros}
-          maquinas={maquinas}
-          gavetas={gavetas}
-          depositos={depositos}
-          saldos={saldos}
-          setores={setores}
-          lotes={lotes}
-        />
-      </Card>
-
-      <FilterBar
-        filtros={filtros}
-        setFiltros={setFiltros}
-        setores={setores}
-        maquinas={maquinas}
-        gavetas={gavetas}
-        depositos={depositos}
-        produtos={produtos}
-      />
-
-      <Card className="overflow-hidden rounded-2xl border shadow-none">
-        <div className="flex flex-col gap-1 border-b bg-muted/15 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-semibold">Produtos encontrados</h2>
-          </div>
-          <span className="text-xs font-medium text-muted-foreground">
-            {filtered.length} produto(s)
-          </span>
-        </div>
-
-        <div className="p-3">
-          <ProductsTable
-            produtos={filtered}
-            setores={setores}
-            maquinas={maquinas}
-            gavetas={gavetas}
-            depositos={depositos}
+    <div className="gfarm-stock-search flex min-w-0 flex-col gap-2 px-3 py-2 md:h-full md:min-h-0 lg:px-4">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-card p-2">
+        <h1 className="flex shrink-0 items-center gap-1.5 text-lg font-semibold tracking-tight">
+          <PackageSearch className="h-4 w-4 text-primary" /> Pesquisa de Estoque
+        </h1>
+        <div className="min-w-[min(100%,240px)] flex-1">
+          <SearchBar compact
+            value={busca} onChange={setBusca} produtos={porFiltros}
+            maquinas={maquinas} gavetas={gavetas} depositos={depositos}
+            saldos={saldos} setores={setores} lotes={lotes}
           />
         </div>
+      </header>
+      <Card className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border p-1.5 shadow-none">
+        <ProductsTable compact
+          produtos={filtered} setores={setores} maquinas={maquinas}
+          gavetas={gavetas} depositos={depositos} statusMedia={statusMedia}
+          onClearFilters={activeFilters ? () => setFiltros(FILTROS_INICIAIS) : undefined}
+          renderColumnFilter={col => <StockColumnFilter column={col} filtros={filtros}
+            setFiltros={setFiltros} data={filterData} />}
+        />
       </Card>
     </div>
   );
