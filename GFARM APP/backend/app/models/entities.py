@@ -180,7 +180,7 @@ class Lote(EntityBaseMixin, Base):
     maquina_id = mapped_column(String(100), nullable=True, index=True)
     gaveta_id = mapped_column(String(100), nullable=True, index=True)
     codigo_lote = mapped_column(String(150), nullable=False, index=True)
-    data_validade = mapped_column(Date, nullable=False)
+    data_validade = mapped_column(Date, nullable=True)
     quantidade = mapped_column(Float, nullable=False, default=0)
     unidade = mapped_column(String(30), nullable=True, default="un")
 

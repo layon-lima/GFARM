@@ -306,7 +306,8 @@ export default function RecebimentosPendentes() {
           quantidade: txt(item.dados.quantidade),
           unidade: item.dados.unidade,
           fator_conversao: '',
-          validade: formatarValidadeInicial(item.dados.validade)
+          validade: formatarValidadeInicial(item.dados.validade),
+          sem_validade: false
         }
       ])));
     } catch (error) {
@@ -442,7 +443,7 @@ export default function RecebimentosPendentes() {
       });
       return;
     }
-    const validadeInformada = txt(edit.validade).trim();
+    const validadeInformada = edit.sem_validade ? '' : txt(edit.validade).trim();
     const validade = validadeInformada ? interpretarValidadeLivre(validadeInformada) : null;
     if (validadeInformada && !validade) {
       toast({ variant: 'destructive', title: 'Validade inválida',
@@ -454,7 +455,7 @@ export default function RecebimentosPendentes() {
       gaveta_id: edit.gaveta_id || null,
       quantidade: edit.quantidade, unidade: edit.unidade,
       ...(edit.fator_conversao ? { fator_conversao: edit.fator_conversao } : {}),
-      ...(validade ? { validade: validade.iso } : {}),
+      ...(edit.sem_validade ? { sem_validade: true } : validade ? { validade: validade.iso } : {}),
     };
     setSaving(item.origem_id);
     try {
@@ -736,19 +737,26 @@ export default function RecebimentosPendentes() {
                 : 'Para caixas, sacos ou outras embalagens sem equivalência física, informe o fator cadastrado.'}
             </span>
           </label>
-          <label className="min-w-0 space-y-1 text-xs sm:col-span-3">Validade
+          <div className="min-w-0 space-y-1 text-xs sm:col-span-3">
+            <label className="block" htmlFor={'validade-' + item.origem_id}>Validade</label>
             <Input
+              id={'validade-' + item.origem_id}
               type="text" inputMode="numeric" autoComplete="off" maxLength={10}
-              placeholder="010126 ou 01012026"
-              value={e.validade || ''}
+              placeholder={e.sem_validade ? 'Não informada' : '010126 ou 01012026'}
+              disabled={!!e.sem_validade}
+              value={e.sem_validade ? '' : e.validade || ''}
               onChange={ev => alterar(item.origem_id, 'validade', ev.target.value)}
               onBlur={ev => {
                 const normalizada = interpretarValidadeLivre(ev.target.value);
                 if (normalizada) alterar(item.origem_id, 'validade', normalizada.exibicao);
               }}
             />
-            <span className="block text-[10px] text-muted-foreground">Digite livremente; formatação ao sair do campo.</span>
-          </label>
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
+              <input type="checkbox" className="h-3.5 w-3.5 shrink-0 accent-primary" checked={!!e.sem_validade}
+                onChange={ev => alterar(item.origem_id, 'sem_validade', ev.target.checked)} />
+              Sem validade informada
+            </label>
+          </div>
             </div>
            <div className="min-w-0 space-y-1 rounded-lg border border-border/70 bg-muted/10 p-2.5 text-xs">
             <div className="font-medium text-muted-foreground">Custo da entrada (R$ / {unidadeBase})</div>

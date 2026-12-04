@@ -11,7 +11,7 @@ export function diasParaVencer(dataValidade, now = new Date()) {
 
 export function statusValidade(lote, now = new Date()) {
   const dias = diasParaVencer(lote?.data_validade, now);
-  if (dias === null) return { key: 'sem_validade', label: 'Sem validade', dias: null };
+  if (dias === null) return { key: 'sem_validade', label: 'Validade não informada', dias: null };
   if (dias < 0) return { key: 'vencido', label: 'Vencido', dias };
   if (dias <= 30) return { key: '30', label: '≤ 30 dias', dias };
   if (dias <= 60) return { key: '60', label: '≤ 60 dias', dias };
@@ -26,6 +26,7 @@ export const FAIXAS_VALIDADE = [
   { value: '60', label: '≤ 60 dias' },
   { value: '90', label: '≤ 90 dias' },
   { value: 'ok', label: 'Válidos' },
+  { value: 'sem_validade', label: 'Validade não informada' },
 ];
 
 export function filterLotesByFaixa(lotes, faixa, now = new Date()) {
@@ -36,8 +37,13 @@ export function filterLotesByFaixa(lotes, faixa, now = new Date()) {
 // FEFO: consome a quantidade dos lotes ordenados por validade crescente
 export function consumirFefo(lotes, quantidade) {
   const ordenados = [...lotes]
-    .filter((l) => (l.quantidade || 0) > 0 && l.data_validade)
-    .sort((a, b) => new Date(a.data_validade) - new Date(b.data_validade));
+    .filter((l) => (l.quantidade || 0) > 0)
+    .sort((a, b) => {
+      if (!a.data_validade && !b.data_validade) return 0;
+      if (!a.data_validade) return 1;
+      if (!b.data_validade) return -1;
+      return new Date(a.data_validade) - new Date(b.data_validade);
+    });
 
   let restante = quantidade;
   const alocacoes = [];

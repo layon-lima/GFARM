@@ -206,6 +206,20 @@ class AprovarSemTransacaoImplícitaTest(unittest.TestCase):
         self.assertEqual(resultado["status"], "APROVADO")
         self.assertEqual(len(chamado), 1)
 
+    def test_aprovacao_explicita_sem_validade_preserva_preco_fiscal(self):
+        self.dados.sem_validade = True
+        self.row["dados"]["validade"] = "2027-07-31"
+        with (patch("app.api.integracao_recebimentos._exigir_revisor"),
+              patch("app.api.integracao_recebimentos._row", return_value=self.row),
+              patch("app.api.integracao_recebimentos.movimentar_estoque",
+                    return_value=SimpleNamespace(id="doc-sem-validade")) as motor):
+            aprovar("controles:sem-validade", self.dados, user=self.usuario, db=self.db)
+        item = motor.call_args.kwargs["itens"][0]
+        self.assertTrue(item["sem_validade_informada"])
+        self.assertNotIn("data_validade", item)
+        self.assertEqual(item["custo_unitario"], "6")
+        self.assertIn("VALIDADE_NAO_INFORMADA", motor.call_args.kwargs["observacao"])
+
     def test_cliente_legado_nao_pode_substituir_preco_fiscal_por_media(self):
         self.dados.origem_custo = "cadastro"
         with (patch("app.api.integracao_recebimentos._exigir_revisor"),

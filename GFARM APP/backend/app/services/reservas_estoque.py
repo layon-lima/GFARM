@@ -446,7 +446,7 @@ def reservar_estoque(
                         > EstoqueSaldo.quantidade_reservada,
                     )
                     .order_by(
-                        Lote.data_validade.asc(),
+                        Lote.data_validade.asc().nulls_last(),
                         EstoqueSaldo.updated_at.asc(),
                     )
                 ).all()

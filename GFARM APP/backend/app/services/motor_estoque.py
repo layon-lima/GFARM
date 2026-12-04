@@ -246,34 +246,37 @@ def _obter_ou_criar_lote_entrada(
     deposito_id: str,
     gaveta_id: str,
     data_validade,
+    permitir_sem_validade: bool = False,
 ) -> Lote:
-    if not data_validade:
+    if not data_validade and not permitir_sem_validade:
         raise EstoqueErro(
             "Produto com controle de validade exige data de validade."
         )
 
-    try:
-        if isinstance(
-            data_validade,
-            datetime,
-        ):
-            validade = data_validade.date()
-
-        elif hasattr(
-            data_validade,
-            "year",
-        ):
-            validade = data_validade
-
-        else:
-            validade = datetime.fromisoformat(
-                str(data_validade)
-            ).date()
-
-    except Exception:
-        raise EstoqueErro(
-            "Data de validade invÃƒÂ¡lida."
-        )
+    validade = None
+    if data_validade:
+        try:
+            if isinstance(
+                data_validade,
+                datetime,
+            ):
+                validade = data_validade.date()
+    
+            elif hasattr(
+                data_validade,
+                "year",
+            ):
+                validade = data_validade
+    
+            else:
+                validade = datetime.fromisoformat(
+                    str(data_validade)
+                ).date()
+    
+        except Exception:
+            raise EstoqueErro(
+                "Data de validade invÃƒÂ¡lida."
+            )
 
     gaveta_id = _normalizar_id(
         gaveta_id
@@ -288,23 +291,25 @@ def _obter_ou_criar_lote_entrada(
         f"lote:{produto.id}:{deposito_id}:{gaveta_id}:{validade}",
     )
 
-    lote = db.scalar(
-        select(Lote)
-        .where(
-            Lote.produto_id
-            == produto.id,
-            Lote.data_validade
-            == validade,
-            Lote.deposito_id
-            == deposito_id,
-            Lote.gaveta_id
-            == gaveta_id,
+    # Cada entrada sem validade recebe lote próprio, sem misturar datas desconhecidas.
+    if validade is not None:
+        lote = db.scalar(
+            select(Lote)
+            .where(
+                Lote.produto_id
+                == produto.id,
+                Lote.data_validade
+                == validade,
+                Lote.deposito_id
+                == deposito_id,
+                Lote.gaveta_id
+                == gaveta_id,
+            )
+            .with_for_update()
         )
-        .with_for_update()
-    )
-
-    if lote is not None:
-        return lote
+    
+        if lote is not None:
+            return lote
 
     #
     # GeraÃƒÂ§ÃƒÂ£o do cÃƒÂ³digo interno do lote.
@@ -754,7 +759,7 @@ def _alocar_saida_fefo(
             > EstoqueSaldo.quantidade_reservada,
         )
         .order_by(
-            Lote.data_validade.asc(),
+            Lote.data_validade.asc().nulls_last(),
             EstoqueSaldo.updated_at.asc(),
         )
     ).all()
@@ -1427,6 +1432,10 @@ def movimentar_estoque(
                                     gaveta_id=gaveta_destino,
                                     data_validade=dados.get(
                                         "data_validade"
+                                    ),
+                                    permitir_sem_validade=(
+                                        origem_modulo == "controles_recebimentos"
+                                        and dados.get("sem_validade_informada") is True
                                     ),
                                 )
                             )

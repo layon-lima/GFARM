@@ -6,8 +6,10 @@ from unittest.mock import patch
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.models import Produto, EstoqueSaldo, EstoqueDocumento, EstoqueDocumentoItem
+from app.models import Produto, EstoqueSaldo, EstoqueDocumento, EstoqueDocumentoItem, Lote
 from app.services.motor_estoque import (
+    EstoqueErro,
+    _obter_ou_criar_lote_entrada,
     _adicionar_saldo,
     _recalcular_produto,
     _valorizar_saldos_sem_custo_inicial,
@@ -22,7 +24,7 @@ class CustoMedioNotaTest(unittest.TestCase):
         self.bloqueio.start()
         self.addCleanup(self.bloqueio.stop)
         self.engine = create_engine("sqlite://")
-        for model in (Produto, EstoqueSaldo, EstoqueDocumento, EstoqueDocumentoItem):
+        for model in (Produto, EstoqueSaldo, EstoqueDocumento, EstoqueDocumentoItem, Lote):
             model.__table__.create(self.engine)
         self.db = Session(self.engine)
         self.produto = Produto(
@@ -94,6 +96,17 @@ class CustoMedioNotaTest(unittest.TestCase):
             self.db, produto=self.produto, custo_fiscal=Decimal("15")
         ))
         self.assertEqual(self.db.query(EstoqueSaldo).one().valor_total, Decimal("0.00"))
+
+    def test_lote_sem_validade_so_com_permissao_explicita(self):
+        params = dict(produto=self.produto, deposito_id="d1", gaveta_id="", data_validade=None)
+        with self.assertRaises(EstoqueErro):
+            _obter_ou_criar_lote_entrada(self.db, **params)
+        primeiro = _obter_ou_criar_lote_entrada(self.db, **params, permitir_sem_validade=True)
+        segundo = _obter_ou_criar_lote_entrada(self.db, **params, permitir_sem_validade=True)
+        self.assertIsNone(primeiro.data_validade)
+        self.assertIsNone(segundo.data_validade)
+        self.assertNotEqual(primeiro.id, segundo.id)
+        self.assertNotEqual(primeiro.codigo_lote, segundo.codigo_lote)
 
     def test_custo_provisorio_nao_reavalia_saldo_antigo(self):
         self.adicionar(100, 10)

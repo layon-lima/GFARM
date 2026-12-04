@@ -84,6 +84,7 @@ class Aprovar(BaseModel):
     origem_custo: Literal["auto", "nota", "cadastro", "manual"] = "auto"
     custo_unitario_base: Decimal | None = Field(default=None, ge=0)
     validade: date | None = None
+    sem_validade: bool = False
 
 
 class RecuperarCustoXml(BaseModel):
@@ -424,7 +425,11 @@ def aprovar(origem_id: str, dados: Aprovar, user: User = Depends(get_current_use
         except DadosFiscaisIncompativeis as err:
             raise HTTPException(422, str(err)) from err
         classificacao_custo = "fiscal"
-    validade = dados.validade.isoformat() if dados.validade else (payload.get("validade") or None)
+    if dados.sem_validade and dados.validade:
+        raise HTTPException(422, "Informe a validade ou marque sem validade, não ambos.")
+    validade = None if dados.sem_validade else (
+        dados.validade.isoformat() if dados.validade else (payload.get("validade") or None)
+    )
     # Transição antes da chamada ao motor; impede aprovação/recusa concorrente.
     claimed = db.execute(text("""
         UPDATE integracao_recebimentos_pendentes
@@ -455,7 +460,9 @@ def aprovar(origem_id: str, dados: Aprovar, user: User = Depends(get_current_use
             item["valorizar_custo_pendente_inicial"] = True
     if dados.fator_conversao is not None and fator_padrao is None:
         item["fator_conversao"] = str(dados.fator_conversao)
-    if validade:
+    if dados.sem_validade:
+        item["sem_validade_informada"] = True
+    elif validade:
         item["data_validade"] = validade
     observacao = (
         f"Meus Controles | NF {payload['numero_nota']} série {payload.get('serie','')} "
@@ -466,6 +473,8 @@ def aprovar(origem_id: str, dados: Aprovar, user: User = Depends(get_current_use
         f" | preço fiscal original: {payload.get('valor_unitario')}"
         f" | total fiscal original: {payload.get('valor_total')}"
     )
+    if dados.sem_validade:
+        observacao += " | VALIDADE_NAO_INFORMADA (opção explícita do revisor)"
     try:
         db.rollback()  # motor abre sua própria transação
         documento = movimentar_estoque(
@@ -490,6 +499,8 @@ def aprovar(origem_id: str, dados: Aprovar, user: User = Depends(get_current_use
                 else str(custo) if custo is not None else None
             ),
             "produto_gfarm_id_aprovado": dados.produto_id,
+            "sem_validade_aprovada": dados.sem_validade,
+            "validade_aprovada": validade,
         }
         db.rollback()
         db.execute(text("""
