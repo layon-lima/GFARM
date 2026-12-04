@@ -258,12 +258,20 @@
 /* Pesquisa de estoque: grade delimitada como planilha, escopo local. */
 @media screen {
   .gfarm-stock-grid {
-    --stock-grid-line: color-mix(in srgb, hsl(var(--border)) 72%, hsl(var(--foreground)) 28%);
+    --stock-grid-line: hsl(var(--foreground) / .10);
+    --stock-grid-row-line: hsl(var(--foreground) / .13);
+  }
+  html[data-erp-mode="dark"] .gfarm-stock-grid {
+    --stock-grid-line: hsl(var(--foreground) / .11);
+    --stock-grid-row-line: hsl(var(--foreground) / .15);
   }
   .gfarm-stock-grid table { border-collapse: separate; border-spacing: 0; }
   .gfarm-stock-grid table :is(th, td) {
     border-right: 1px solid var(--stock-grid-line);
-    border-bottom: 1px solid var(--stock-grid-line);
+    border-bottom: 1px solid var(--stock-grid-row-line);
+  }
+  .gfarm-stock-grid table > thead th {
+    border-bottom-color: hsl(var(--foreground) / .18);
   }
   .gfarm-stock-grid table :is(th, td):last-child { border-right: 0; }
   .gfarm-stock-grid table > thead { background: hsl(var(--secondary)); }
