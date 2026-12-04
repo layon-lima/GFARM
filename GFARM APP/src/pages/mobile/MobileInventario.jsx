@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { offlineEvent, connectionWeak } from '@/lib/mobileOfflineStore';
-import { inventoryRecords, overlayInventory, openInventory, createInventory, patchInventory, countInventory, requireSyncedInventory, deleteInventory } from '@/lib/inventoryOffline';
+import { inventoryRecords, overlayInventory, openInventory, createInventory, patchInventory, countInventory, requireSyncedInventory, deleteInventory, reviseInventoryCount } from '@/lib/inventoryOffline';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -12,11 +12,14 @@ import {
   Plus,
   Search,
   Trash2,
+  Pencil,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { hasPermission } from '@/lib/permissions';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { parseCountAmount, revisedQuantity } from '@/lib/inventoryCountRevision.mjs';
 import { Input } from '@/components/ui/input';
 import SearchSelect from '@/components/SearchSelect';
 import { useAuth } from '@/lib/AuthContext';
@@ -31,7 +34,7 @@ import { useToast } from '@/components/ui/use-toast';
 
 const SEM_GAVETA = '__sem_gaveta__';
 
-function InventoryPressCard({ onOpen, onHold, children }) {
+function InventoryPressCard({ onOpen, onHold, children, label }) {
   const timer = useRef(null);
   const origin = useRef(null);
   const consumed = useRef(false);
@@ -41,7 +44,7 @@ function InventoryPressCard({ onOpen, onHold, children }) {
   return (
     <button type="button"
       className="flex w-full select-none touch-pan-y items-center gap-2.5 rounded-2xl border bg-white p-3 text-left shadow-sm"
-      aria-label={onHold ? 'Abrir inventário; mantenha pressionado para opções' : undefined}
+      aria-label={label || (onHold ? 'Abrir inventário; mantenha pressionado para opções' : undefined)}
       onPointerDown={e => {
         stop(); consumed.current = false;
         if (!onHold || !e.isPrimary || e.button !== 0) return;
@@ -52,10 +55,65 @@ function InventoryPressCard({ onOpen, onHold, children }) {
       onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
       onContextMenu={e => { if(onHold){e.preventDefault();if(!consumed.current)hold();} }}
       onKeyDown={e => { if(onHold&&(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();hold();} }}
-      onClick={e => { if(consumed.current){e.preventDefault();consumed.current=false;return;} onOpen(); }}>
+      onClick={e => { if(consumed.current){e.preventDefault();consumed.current=false;return;} if(onOpen)onOpen();else if(e.detail===0)onHold?.(); }}>
       {children}
     </button>
   );
+}
+
+const countText=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:12,useGrouping:false});
+
+function CountedCard({produto,quantity,onHold}){
+  return <InventoryPressCard onHold={onHold} label={produto.nome+'; contado '+countText(quantity)+'; mantenha pressionado para opções'}>
+    <span className="min-w-0 flex-1">
+      <strong className="block truncate text-sm">{produto.nome}</strong>
+      <span className="block text-[11px] text-muted-foreground">Código: {produto.codigo||'—'}</span>
+    </span>
+    <span className="shrink-0 text-right">
+      <span className="block text-[10px] text-muted-foreground">Contado</span>
+      <strong className="block text-sm tabular-nums text-emerald-700">{countText(quantity)} {produto.unidade||'un'}</strong>
+    </span>
+    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600"/>
+  </InventoryPressCard>;
+}
+
+function CountRevisionDialog({target,onClose,onSave}){
+  const [mode,setMode]=useState(null);
+  const [value,setValue]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const lock=useRef(false);
+  const quantity=Number(target.quantity);
+  const amount=parseCountAmount(value);
+  let result=null;
+  if(mode&&amount!==null){try{result=revisedQuantity(quantity,mode,amount);}catch{}}
+  const selectMode=next=>{setMode(next);setValue(next==='replace'?countText(quantity):'');setError('');};
+  async function save(e){
+    e.preventDefault();
+    if(lock.current||result===null)return;
+    lock.current=true;setBusy(true);setError('');
+    try{await onSave({mode,amount});onClose();}
+    catch(err){setError(err?.message||'Não foi possível salvar a contagem.');}
+    finally{lock.current=false;setBusy(false);}
+  }
+  return <Dialog open onOpenChange={open=>{if(!open&&!lock.current)onClose();}}>
+    <DialogContent className="w-[calc(100%-32px)] max-w-sm rounded-2xl p-4" onEscapeKeyDown={e=>{if(lock.current)e.preventDefault();}} onPointerDownOutside={e=>{if(lock.current)e.preventDefault();}}>
+      <DialogTitle className="pr-7">{mode==='add'?'Contar mais':mode==='replace'?'Editar contagem':'Opções da contagem'}</DialogTitle>
+      <DialogDescription>{target.produto.nome}{target.local?' · '+target.local:''}</DialogDescription>
+      <div className="rounded-xl border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">Quantidade atual <strong className="ml-2 text-sm text-foreground">{countText(quantity)} {target.produto.unidade||'un'}</strong></div>
+      {!mode?<div className="space-y-2">
+        <Button variant="outline" className="h-auto w-full justify-start gap-3 py-3 text-left" onClick={()=>selectMode('add')}><Plus className="h-5 w-5 shrink-0"/><span><strong className="block">Contar mais</strong><span className="block whitespace-normal text-xs font-normal text-muted-foreground">Somar unidades encontradas à contagem atual.</span></span></Button>
+        <Button variant="outline" className="h-auto w-full justify-start gap-3 py-3 text-left" onClick={()=>selectMode('replace')}><Pencil className="h-5 w-5 shrink-0"/><span><strong className="block">Editar contagem</strong><span className="block whitespace-normal text-xs font-normal text-muted-foreground">Substituir a quantidade anterior pelo total correto.</span></span></Button>
+      </div>:<form className="space-y-3" onSubmit={save}>
+        <label className="block space-y-1 text-sm font-medium">{mode==='add'?'Quantidade adicional':'Nova quantidade total'}
+          <Input key={mode} autoFocus inputMode="decimal" autoComplete="off" value={value} disabled={busy} onChange={e=>{setValue(e.target.value);setError('');}} placeholder={mode==='add'?'Quanto encontrou a mais?':'Quantidade correta'}/>
+        </label>
+        {result!==null&&<div className="rounded-xl border bg-primary/5 p-2 text-xs">Novo total: <strong className="text-sm text-primary">{countText(result)} {target.produto.unidade||'un'}</strong></div>}
+        {error&&<p role="alert" className="text-xs text-destructive">{error}</p>}
+        <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" disabled={busy} onClick={()=>setMode(null)}>Voltar</Button><Button type="submit" disabled={busy||result===null}>{busy?'Salvando...':'Salvar'}</Button></div>
+      </form>}
+    </DialogContent>
+  </Dialog>;
 }
 
 function CountTabs({ tab, setTab, total, counted }) {
@@ -307,6 +365,7 @@ export default function MobileInventario() {
   const [view, setView] =
     useState('lista');
   const [countTab,setCountTab]=useState('pendentes');
+  const [revisionTarget,setRevisionTarget]=useState(null);
   const [deleteTarget,setDeleteTarget]=useState(null);
   const [deleting,setDeleting]=useState(false);
   const canDelete=hasPermission(user,'page.inventario');
@@ -366,6 +425,24 @@ export default function MobileInventario() {
 
   const [aplicando, setAplicando] =
     useState(false);
+
+  const openRevision=(produto,quantity,gavetaId=null,local='')=>{
+    if(saving||!doc)return;
+    setRevisionTarget({produto,quantity:Number(quantity),gavetaId,local,docId:doc.id});
+  };
+  async function saveRevision({mode,amount}){
+    if(!revisionTarget||doc?.id!==revisionTarget.docId)throw Error('Inventário alterado. Reabra a contagem.');
+    const snap=await reviseInventoryCount(user.id,doc.id,{
+      produtoId:revisionTarget.produto.id,gavetaId:revisionTarget.gavetaId,
+      mode,amount,expected:revisionTarget.quantity,responsavel:getDisplayName(user)
+    });
+    setDoc(snap.doc);
+    setItems(snap.items);
+    setCriterios(parseCriterios(snap.doc));
+    setQuantidades(prev=>{const next={...prev};delete next[revisionTarget.produto.id];return next;});
+    toast({title:mode==='add'?'Quantidade adicionada':'Contagem corrigida',description:'Salvo no aparelho.'});
+  }
+  const revisionDialog=revisionTarget?<CountRevisionDialog key={revisionTarget.produto.id+':'+revisionTarget.gavetaId} target={revisionTarget} onClose={()=>setRevisionTarget(null)} onSave={saveRevision}/>:null;
 
   const setorMap = useMemo(
     () =>
@@ -855,6 +932,7 @@ export default function MobileInventario() {
     );
 
   function limparFluxo() {
+    setRevisionTarget(null);
     setDoc(null);
     setCriterios(null);
     setItems([]);
@@ -2201,6 +2279,8 @@ export default function MobileInventario() {
         </div>
 
         <CountTabs tab={countTab} setTab={setCountTab} total={produtosGaveta.length} counted={counted}/>
+        {countTab==='contados'&&visiveis.length>0&&<p className="text-[11px] text-muted-foreground">Segure um produto para contar mais ou editar.</p>}
+        {revisionDialog}
         <div className="space-y-2">
           {!visiveis.length&&<CountEmpty tab={countTab} search={busca.trim()}/>}
           {visiveis.map(
@@ -2217,6 +2297,7 @@ export default function MobileInventario() {
                   produto.id
                 );
 
+              if(contado)return <CountedCard key={produto.id} produto={produto} quantity={progresso[produto.id]} onHold={()=>openRevision(produto,progresso[produto.id],gavetaAtiva,nomeGaveta)}/>;
               return (
                 <div
                   key={produto.id}
@@ -2462,6 +2543,8 @@ export default function MobileInventario() {
         </div>
 
         <CountTabs tab={countTab} setTab={setCountTab} total={produtosAlvo.length} counted={counted}/>
+        {countTab==='contados'&&visiveis.length>0&&<p className="text-[11px] text-muted-foreground">Segure um produto para contar mais ou editar.</p>}
+        {revisionDialog}
         <div className="space-y-2">
           {!visiveis.length&&<CountEmpty tab={countTab} search={busca.trim()}/>}
           {visiveis.map(
@@ -2471,6 +2554,7 @@ export default function MobileInventario() {
                   produto.id
                 );
 
+              if(existente)return <CountedCard key={produto.id} produto={produto} quantity={existente.qtd_contada} onHold={()=>openRevision(produto,existente.qtd_contada)}/>;
               return (
                 <div
                   key={produto.id}

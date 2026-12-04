@@ -1,4 +1,5 @@
 import {api} from '@/api/apiClient';
+import { reviseCountSnapshot } from './inventoryCountRevision.mjs';
 import {localGet,localAll,localChange,currentToken,cachedUserId,timedFetch,networkError,noteNetworkFailure,noteNetworkOK,emitOffline} from '@/lib/mobileOfflineStore';
 const S='inventories',API=import.meta.env.VITE_API_URL||'/api',key=(u,id)=>String(u)+'|'+id;
 const same=u=>!!u&&String(u)===String(cachedUserId())&&!!currentToken();
@@ -51,6 +52,9 @@ export async function countInventory(u,id,payload,criteria){
     const item={...prior,...payload,id:prior?.id||crypto.randomUUID(),inventario_id:id};
     return {doc:criteria?{...s.doc,criterios:criteria}:s.doc,items:[...s.items.filter(i=>i.produto_id!==item.produto_id),item]};
   });return snap.items.find(i=>i.produto_id===payload.produto_id);
+}
+export async function reviseInventoryCount(u,id,revision){
+  return edit(u,id,s=>reviseCountSnapshot(s,{...revision,data:new Date().toISOString()}));
 }
 export function overlayInventory(rows,records){
   const m=new Map((rows||[]).map(r=>[r.id,r]));
