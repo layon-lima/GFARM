@@ -907,6 +907,38 @@ def inventario_offline_obter(inventario_id:str,current_user:User=Depends(get_cur
         raise HTTPException(404,"Inventário não encontrado.")
     return _inv_snapshot(db,doc)
 
+@router.delete("/Inventario/offline/{inventario_id}")
+def inventario_offline_excluir(inventario_id:str,dados:dict[str,Any],current_user:User=Depends(get_current_user),db:Session=Depends(get_db)):
+    exigir_mutacao_entidade(current_user,"Inventario")
+    exigir_mutacao_entidade(current_user,"InventarioItem")
+    doc=db.scalar(select(Inventario).where(Inventario.id==inventario_id).with_for_update())
+    if doc is None:
+        return {"success":True}
+    if doc.status!="aberto":
+        raise HTTPException(409,"Somente inventários em aberto podem ser excluídos.")
+    current=_inv_snapshot(db,doc,True)
+    try:
+        version=_inv_version(dados.get("base"))
+    except (ValueError,TypeError,KeyError,AttributeError):
+        raise HTTPException(422,"Versão de inventário inválida.")
+    if version!=_inv_version(current):
+        raise HTTPException(409,"Inventário alterado no servidor. Reabra e confira antes de excluir.")
+    ids=[doc.id,doc.id+":positivo",doc.id+":negativo"]
+    if doc.numero:
+        ids.extend([doc.numero,doc.numero+":positivo",doc.numero+":negativo"])
+    if db.scalar(select(EstoqueDocumento.id).where(EstoqueDocumento.origem_modulo=="inventario",EstoqueDocumento.documento_origem_id.in_(ids)).limit(1)):
+        raise HTTPException(409,"Inventário possui movimentações de estoque vinculadas.")
+    if db.scalar(select(InventarioForaEstoque.id).where(InventarioForaEstoque.inventario_id==doc.id).limit(1)):
+        raise HTTPException(409,"Inventário possui itens encontrados vinculados. Revise-os antes de excluir.")
+    for item in db.scalars(select(InventarioItem).where(InventarioItem.inventario_id==doc.id).with_for_update()).all():
+        registrar_auditoria(db,usuario=current_user,acao="excluir",entidade="InventarioItem",registro_id=item.id,antes=serializar(item))
+        db.delete(item)
+    registrar_auditoria(db,usuario=current_user,acao="excluir",entidade="Inventario",registro_id=doc.id,antes=current["doc"])
+    db.delete(doc)
+    db.commit()
+    return {"success":True}
+
+
 @router.post("/Inventario/offline/{inventario_id}")
 def inventario_offline_salvar(inventario_id:str,dados:dict[str,Any],current_user:User=Depends(get_current_user),db:Session=Depends(get_db)):
     exigir_mutacao_entidade(current_user,"Inventario")

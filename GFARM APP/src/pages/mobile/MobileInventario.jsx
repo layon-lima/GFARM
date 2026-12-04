@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { offlineEvent, connectionWeak } from '@/lib/mobileOfflineStore';
-import { inventoryRecords, overlayInventory, openInventory, createInventory, patchInventory, countInventory, requireSyncedInventory } from '@/lib/inventoryOffline';
+import { inventoryRecords, overlayInventory, openInventory, createInventory, patchInventory, countInventory, requireSyncedInventory, deleteInventory } from '@/lib/inventoryOffline';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,9 +11,12 @@ import {
   Package,
   Plus,
   Search,
+  Trash2,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from '@/components/ui/alert-dialog';
+import { hasPermission } from '@/lib/permissions';
 import { Input } from '@/components/ui/input';
 import SearchSelect from '@/components/SearchSelect';
 import { useAuth } from '@/lib/AuthContext';
@@ -27,6 +30,48 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 
 const SEM_GAVETA = '__sem_gaveta__';
+
+function InventoryPressCard({ onOpen, onHold, children }) {
+  const timer = useRef(null);
+  const origin = useRef(null);
+  const consumed = useRef(false);
+  const stop = () => { clearTimeout(timer.current); timer.current = null; origin.current = null; };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const hold = () => { stop(); consumed.current = true; onHold?.(); };
+  return (
+    <button type="button"
+      className="flex w-full select-none touch-pan-y items-center gap-2.5 rounded-2xl border bg-white p-3 text-left shadow-sm"
+      aria-label={onHold ? 'Abrir inventário; mantenha pressionado para opções' : undefined}
+      onPointerDown={e => {
+        stop(); consumed.current = false;
+        if (!onHold || !e.isPrimary || e.button !== 0) return;
+        origin.current = [e.clientX, e.clientY];
+        timer.current = setTimeout(hold, 550);
+      }}
+      onPointerMove={e => { if (origin.current && Math.hypot(e.clientX-origin.current[0],e.clientY-origin.current[1])>10) stop(); }}
+      onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
+      onContextMenu={e => { if(onHold){e.preventDefault();if(!consumed.current)hold();} }}
+      onKeyDown={e => { if(onHold&&(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();hold();} }}
+      onClick={e => { if(consumed.current){e.preventDefault();consumed.current=false;return;} onOpen(); }}>
+      {children}
+    </button>
+  );
+}
+
+function CountTabs({ tab, setTab, total, counted }) {
+  return <div role="group" aria-label="Situação da contagem" className="grid grid-cols-2 gap-1 rounded-xl border bg-muted/20 p-1">
+    {[['pendentes','A contar',total-counted],['contados','Já contados',counted]].map(([id,label,n])=>
+      <button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}
+        className={'flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold '+(tab===id?'bg-primary text-primary-foreground shadow-sm':'text-muted-foreground hover:bg-accent')}>
+        {label}<span className="tabular-nums">({n})</span>
+      </button>
+    )}
+  </div>;
+}
+function CountEmpty({tab,search}) {
+  return <p className="rounded-xl border bg-card p-4 text-center text-xs text-muted-foreground">{search?'Nenhum produto encontrado.':tab==='contados'?'Nenhuma contagem salva ainda.':'Todos os produtos desta lista foram contados.'}</p>;
+}
+
 
 function depositoLabel(deposito) {
   if (!deposito) return '—';
@@ -261,6 +306,22 @@ export default function MobileInventario() {
 
   const [view, setView] =
     useState('lista');
+  const [countTab,setCountTab]=useState('pendentes');
+  const [deleteTarget,setDeleteTarget]=useState(null);
+  const [deleting,setDeleting]=useState(false);
+  const canDelete=hasPermission(user,'page.inventario');
+  async function confirmDelete(){
+    if(!deleteTarget||deleting)return;
+    setDeleting(true);
+    try{
+      await deleteInventory(user.id,deleteTarget);
+      setDeleteTarget(null);
+      reload();
+      toast({title:'Inventário excluído'});
+    }catch(error){
+      toast({variant:'destructive',title:'Não foi possível excluir',description:error?.message});
+    }finally{setDeleting(false);}
+  }
 
   const [novo, setNovo] =
     useState({
@@ -280,6 +341,7 @@ export default function MobileInventario() {
 
   const [gavetaAtiva, setGavetaAtiva] =
     useState(null);
+  useEffect(()=>{setCountTab('pendentes');},[doc?.id,gavetaAtiva]);
 
   const [busca, setBusca] =
     useState('');
@@ -1137,12 +1199,7 @@ export default function MobileInventario() {
         parseQtd(raw)
       );
 
-      setQuantidades(
-        (prev) => ({
-          ...prev,
-          [produto.id]: '',
-        })
-      );
+      setQuantidades(prev=>{const next={...prev};delete next[produto.id];return next;});
 
       toast({
         title:
@@ -1241,12 +1298,7 @@ export default function MobileInventario() {
 
       await upsertItemProduto(produto,totalProduto,next);
 
-      setQuantidades(
-        (prev) => ({
-          ...prev,
-          [produto.id]: '',
-        })
-      );
+      setQuantidades(prev=>{const next={...prev};delete next[produto.id];return next;});
 
       toast({
         title:
@@ -2011,6 +2063,10 @@ export default function MobileInventario() {
                 )
           )
         : produtosGaveta;
+    const progressoGaveta=criterios.progresso_gavetas?.[gavetaAtiva]||{};
+    const isCounted=p=>Object.prototype.hasOwnProperty.call(progressoGaveta,p.id);
+    const counted=produtosGaveta.filter(isCounted).length;
+    const visiveis=filtrados.filter(p=>isCounted(p)===(countTab==='contados'));
 
     const nomeGaveta =
       gavetaAtiva ===
@@ -2144,8 +2200,10 @@ export default function MobileInventario() {
           />
         </div>
 
+        <CountTabs tab={countTab} setTab={setCountTab} total={produtosGaveta.length} counted={counted}/>
         <div className="space-y-2">
-          {filtrados.map(
+          {!visiveis.length&&<CountEmpty tab={countTab} search={busca.trim()}/>}
+          {visiveis.map(
             (produto) => {
               const progresso =
                 criterios
@@ -2270,6 +2328,8 @@ export default function MobileInventario() {
                 )
           )
         : produtosAlvo;
+    const counted=produtosAlvo.filter(p=>itemMap.has(p.id)).length;
+    const visiveis=filtrados.filter(p=>itemMap.has(p.id)===(countTab==='contados'));
 
     return (
       <div className="mobile-page mobile-inventario-v6 space-y-4 px-4 py-4">
@@ -2401,8 +2461,10 @@ export default function MobileInventario() {
           />
         </div>
 
+        <CountTabs tab={countTab} setTab={setCountTab} total={produtosAlvo.length} counted={counted}/>
         <div className="space-y-2">
-          {filtrados.map(
+          {!visiveis.length&&<CountEmpty tab={countTab} search={busca.trim()}/>}
+          {visiveis.map(
             (produto) => {
               const existente =
                 itemMap.get(
@@ -2917,18 +2979,9 @@ export default function MobileInventario() {
                 'aberto';
 
               return (
-                <button
-                  type="button"
-                  key={
-                    inventario.id
-                  }
-                  onClick={() =>
-                    abrirInventario(
-                      inventario
-                    )
-                  }
-                  className="flex w-full items-center gap-2.5 rounded-2xl border bg-white p-3 text-left shadow-sm"
-                >
+                <InventoryPressCard key={inventario.id}
+                  onOpen={()=>abrirInventario(inventario)}
+                  onHold={canDelete&&aberto?()=>setDeleteTarget(inventario):undefined}>
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                       aberto
@@ -2975,13 +3028,22 @@ export default function MobileInventario() {
                     </span>
                   </span>
 
-                  
-                </button>
+                </InventoryPressCard>
               );
             }
           )}
         </div>
       )}
+      <AlertDialog open={!!deleteTarget} onOpenChange={v=>{if(!v&&!deleting)setDeleteTarget(null);}}>
+        <AlertDialogContent className="w-[calc(100%-32px)] max-w-sm rounded-2xl p-4">
+          <AlertDialogTitle>Excluir inventário?</AlertDialogTitle>
+          <AlertDialogDescription>{deleteTarget?.numero||'Inventário'} — as contagens deste inventário serão descartadas. Nenhum saldo de estoque será alterado.</AlertDialogDescription>
+          <div className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel disabled={deleting} className="mt-0">Cancelar</AlertDialogCancel>
+            <Button type="button" variant="destructive" disabled={deleting} onClick={confirmDelete}><Trash2 className="mr-1 h-4 w-4"/>{deleting?'Excluindo...':'Excluir'}</Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

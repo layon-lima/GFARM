@@ -16,11 +16,13 @@ async function remote(u,id,body){
 }
 export async function openInventory(u,doc){
   const k=key(u,doc.id),old=await localGet(S,k);
+  if(old?.deleted||old?.deleting)throw Error('Inventário excluído ou em exclusão.');
   if(old?.pending)return old.desired;
   try{
     if(!navigator.onLine)throw new TypeError('Sem rede');
     const snap=await remote(u,doc.id);
-    const row=await localChange(S,k,r=>r?.pending?r:{key:k,uid:String(u),base:snap,desired:snap,rev:0,pending:false,error:''});
+    const row=await localChange(S,k,r=>r?.pending||r?.deleted||r?.deleting?r:{key:k,uid:String(u),base:snap,desired:snap,rev:0,pending:false,error:''});
+    if(row.deleted||row.deleting)throw Error('Inventário excluído ou em exclusão.');
     return row.desired;
   }catch(e){
     if(!networkError(e))throw e;noteNetworkFailure();
@@ -37,7 +39,7 @@ export async function createInventory(u,doc){
 async function edit(u,id,fn){
   if(!same(u))throw Error('Sessão indisponível.');
   const r=await localChange(S,key(u,id),old=>{
-    if(!old)throw Error('Inventário não salvo neste aparelho.');
+    if(!old||old.deleted||old.deleting)throw Error('Inventário não disponível neste aparelho.');
     if(old.desired.doc.status==='concluido')throw Error('Inventário já concluído.');
     return {...old,desired:fn(copy(old.desired)),rev:old.rev+1,pending:true};
   });kickInventorySync(u);return r.desired;
@@ -52,7 +54,7 @@ export async function countInventory(u,id,payload,criteria){
 }
 export function overlayInventory(rows,records){
   const m=new Map((rows||[]).map(r=>[r.id,r]));
-  for(const r of records)if(r.pending||!m.has(r.desired.doc.id))m.set(r.desired.doc.id,r.desired.doc);
+  for(const r of records){if(r.deleted){m.delete(r.desired.doc.id);continue;}if(r.pending||!m.has(r.desired.doc.id))m.set(r.desired.doc.id,r.desired.doc);}
   return [...m.values()];
 }
 let running=null,lastWarm=0;
@@ -61,9 +63,9 @@ export async function syncInventories(u){
   if(!same(u)||!navigator.onLine)return;
   running=(async()=>{
     for(const original of await inventoryRecords(u)){
-      if(!original.pending||original.error||!same(u))continue;
-      const row=await localChange(S,original.key,r=>!r?.pending||r.error?r:r.flight?r:{...r,flight:{base:r.base,desired:r.desired,rev:r.rev}},false);
-      if(!row?.flight)continue;
+      if(!original.pending||original.error||original.deleted||original.deleting||!same(u))continue;
+      const row=await localChange(S,original.key,r=>!r?.pending||r.error||r.deleted||r.deleting?r:r.flight?r:{...r,flight:{base:r.base,desired:r.desired,rev:r.rev}},false);
+      if(!row?.flight||row.deleted||row.deleting)continue;
       try{
         const saved=await remote(u,row.desired.doc.id,row.flight);
         await localChange(S,row.key,r=>{
@@ -93,11 +95,44 @@ export async function warmInventories(u){
   }catch{}
 }
 export async function inventoryStatus(u){const rows=await inventoryRecords(u);return {pending:rows.filter(r=>r.pending).length,errors:rows.filter(r=>r.error).length,rows};}
+// A local draft can be discarded offline only if it has never been sent.
+// Existing server inventories require an explicit, version-checked deletion.
+export async function deleteInventory(u,doc){
+  if(!same(u)||doc.status!=='aberto')throw Error('Somente inventários em aberto podem ser excluídos.');
+  const k=key(u,doc.id);
+  const initial=await localChange(S,k,r=>{
+    if(r?.deleted)return r;
+    if(r?.deleting)throw Error('Exclusão em andamento.');
+    if(r?.pending){
+      if(!r.base&&!r.flight)return {...r,pending:false,deleted:true,error:''};
+      throw Error('Há contagens pendentes. Sincronize antes de excluir.');
+    }
+    if(!navigator.onLine)throw Error('Conecte-se para excluir um inventário já enviado ao servidor.');
+    return {...(r||{key:k,uid:String(u),base:null,desired:{doc,items:[]},rev:0,pending:false,error:''}),deleting:true};
+  });
+  if(initial.deleted)return;
+  try{
+    const token=currentToken();
+    let snapshot=initial.base;
+    if(!snapshot){
+      try{snapshot=await remote(u,doc.id);}catch(e){if(e.status!==404)throw e;}
+    }
+    const res=await timedFetch(API+'/entities/Inventario/offline/'+encodeURIComponent(doc.id),{
+      method:'DELETE',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({base:snapshot})
+    },10000);
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||data?.success!==true)throw Error(typeof data?.detail==='string'?data.detail:'Não foi possível confirmar a exclusão.');
+    await localChange(S,k,r=>({...r,deleted:true,deleting:false,pending:false,error:''}));
+  }catch(e){
+    await localChange(S,k,r=>r?{...r,deleting:false}:r);
+    throw e;
+  }
+}
 export async function requireSyncedInventory(u,id){
   if(!navigator.onLine)throw Error('Conecte-se para aplicar ajustes de estoque.');
   await syncInventories(u);
   const r=await localGet(S,key(u,id));
-  if(!r||r.pending||r.error)throw Error('Aguarde a sincronização antes de ajustar o estoque.');
+  if(!r||r.pending||r.error||r.deleted||r.deleting)throw Error('Aguarde a sincronização antes de ajustar o estoque.');
   const fresh=await remote(u,id);
   if(fresh.doc.status!=='concluido'||fresh.doc.updated_date!==r.base?.doc.updated_date||JSON.stringify(fresh.items.map(i=>[i.id,i.updated_date]))!==JSON.stringify(r.base.items.map(i=>[i.id,i.updated_date])))throw Error('Inventário alterado no servidor. Confira antes de ajustar.');
   return fresh.doc;
