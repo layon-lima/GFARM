@@ -4,7 +4,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
+import InventarioTabela, { inventoryQty } from './InventarioTabela';
+import { exportarInventarioPDF } from '@/lib/inventarioPdf';
+import { parseCountAmount } from '@/lib/inventoryCountRevision.mjs';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -16,34 +18,24 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import SearchSelect from '@/components/SearchSelect';
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  ChevronRight,
   ClipboardList,
   FileCheck2,
+  Download,
   FolderOpen,
-  Package,
   RefreshCw,
   Save,
   Search,
   Warehouse,
-  X,
 } from 'lucide-react';
 import { api } from '@/api/apiClient';
 import { useToast } from '@/components/ui/use-toast';
 import { useBackHandler } from '@/hooks/useBackHandler';
-import { formatQtd, parseQtd } from '@/lib/format';
+import { formatQtd } from '@/lib/format';
 import { getDisplayName } from '@/lib/userName';
 import {
   aplicarAjusteInventario,
@@ -91,6 +83,10 @@ export default function InventarioConference({
   const [criterios, setCriterios] = useState(emptyCriterios);
   const [inventario, setInventario] = useState(null);
   const [items, setItems] = useState([]);
+  const [itemsReady,setItemsReady]=useState(false);
+  const [itemError,setItemError]=useState(false);
+  const [savingCount,setSavingCount]=useState(false);
+  const saveLock=useRef(false);
   const [abertos, setAbertos] = useState([]);
   const [busca, setBusca] = useState('');
   const [ativoId, setAtivoId] = useState(null);
@@ -106,7 +102,7 @@ export default function InventarioConference({
 
   useBackHandler(open && step === 'criterios', () => handleClose(false));
   useBackHandler(open && step === 'documento', () => handleClose(false));
-  useBackHandler(open && step === 'resultado', () => setStep('documento'));
+  useBackHandler(open && step === 'resultado', () => handleClose(false));
   useBackHandler(open && !!confirmConcluir, () => setConfirmConcluir(false));
   useBackHandler(open && !!aviso, () => setAviso(null));
 
@@ -126,11 +122,12 @@ export default function InventarioConference({
     if (!inventario) return undefined;
 
     let active = true;
+    setItemsReady(false);setItemError(false);
     api.entities.InventarioItem.filter({ inventario_id: inventario.id })
       .then((rows) => {
-        if (active) setItems(rows || []);
+        if (active) {setItems(rows || []);setItemsReady(true);}
       })
-      .catch(() => {});
+      .catch(() => {if(active)setItemError(true);});
 
     const unsub = api.entities.InventarioItem.subscribe((event) => {
       const rec = event.data;
@@ -188,29 +185,24 @@ export default function InventarioConference({
     [alvo, ativoId]
   );
 
-  const sistAtivo = produtoAtivo ? qtdSistema(produtoAtivo, saldos, criteriosDoc) : 0;
-  const diffLive =
-    qtdInput.trim() !== '' && produtoAtivo
-      ? parseQtd(qtdInput) - sistAtivo
-      : null;
-
-  const resultadosBusca = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    const base = termo
-      ? alvo.filter((produto) =>
-          [produto.nome, produto.codigo, produto.codigo_referencia]
-            .filter(Boolean)
-            .some((valor) => String(valor).toLowerCase().includes(termo))
-        )
-      : pendentes.slice(0, 30);
-
-    return [...base].sort((a, b) => {
-      const aContado = contadosIds.has(a.id) ? 1 : 0;
-      const bContado = contadosIds.has(b.id) ? 1 : 0;
-      if (aContado !== bContado) return aContado - bContado;
-      return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR');
-    });
-  }, [alvo, busca, pendentes, contadosIds]);
+  const depositoNome=depositoLabel(depositoAtual);
+  const porGaveta=useMemo(()=>{try{return JSON.parse(inventario?.criterios||'{}').modo_contagem==='gaveta';}catch{return false;}},[inventario?.criterios]);
+  const linhas=useMemo(()=>{
+    const list=new Map(alvo.map(p=>[p.id,p]));
+    for(const item of items)if(!list.has(item.produto_id))list.set(item.produto_id,produtos.find(p=>p.id===item.produto_id)||{id:item.produto_id,nome:item.nome,codigo:item.codigo,unidade:item.unidade});
+    return [...list.values()].map(produto=>{
+      const item=itemMap.get(produto.id);
+      const atual=alvo.some(p=>p.id===produto.id)?qtdSistema(produto,saldos,criteriosDoc):Number(item?.qtd_sistema)||0;
+      const contada=item?.qtd_contada==null?null:Number(item.qtd_contada);
+      return {produto_id:produto.id,produto,nome:produto.nome||item?.nome,unidade:produto.unidade||item?.unidade||'un',deposito:depositoNome,qtd_sistema:atual,qtd_contada:contada,divergencia:contada==null?null:contada-atual};
+    }).sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'));
+  },[alvo,items,itemMap,produtos,saldos,criteriosDoc,depositoNome]);
+  const linhasVisiveis=useMemo(()=>{const t=busca.trim().toLocaleLowerCase('pt-BR');return linhas.filter(r=>!t||[r.nome,r.produto.codigo,r.produto.codigo_referencia].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(t)));},[linhas,busca]);
+  const linhasResultado=(resultado?.itens||[]).map(i=>({...i,deposito:depositoNome})).sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'));
+  function exportar(){
+    try{exportarInventarioPDF({inventario,rows:step==='resultado'?linhasResultado:linhas,reference:step==='resultado'?'Saldo do sistema registrado no fechamento':'Saldo atual do sistema; itens não contados em branco',concluido:step==='resultado'});}
+    catch(error){toast({variant:'destructive',title:'Erro ao exportar PDF',description:error?.message});}
+  }
 
   const gavetasDisponiveis = useMemo(
     () => gavetas.filter((gaveta) => !criterios.deposito_id || gaveta.deposito_id === criterios.deposito_id),
@@ -292,6 +284,7 @@ export default function InventarioConference({
 
       setCriterios(escopo);
       setInventario(doc);
+      setItemsReady(false);
       setItems([]);
       setBusca('');
       setAtivoId(null);
@@ -372,6 +365,7 @@ export default function InventarioConference({
       }
 
       setInventario(doc);
+      setItemsReady(false);
       setItems([]);
       setBusca('');
       setAtivoId(null);
@@ -403,7 +397,7 @@ export default function InventarioConference({
   }
 
   async function confirmar() {
-    if (!produtoAtivo || !inventario) return;
+    if (!produtoAtivo || !inventario || saveLock.current || !itemsReady || porGaveta) return;
 
     if (qtdInput.trim() === '') {
       toast({
@@ -414,7 +408,9 @@ export default function InventarioConference({
       return;
     }
 
-    const val = parseQtd(qtdInput);
+    const val=parseCountAmount(qtdInput);
+    if(val===null){toast({variant:'destructive',title:'Quantidade inválida'});return;}
+    saveLock.current=true;setSavingCount(true);
     try {
       const registrado = await api.entities.InventarioItem.create({
         inventario_id: inventario.id,
@@ -437,17 +433,19 @@ export default function InventarioConference({
         title: 'Erro ao registrar contagem',
         description: error?.message,
       });
-    }
+    }finally{saveLock.current=false;setSavingCount(false);}
   }
 
   async function aplicarAviso(modo) {
-    if (!aviso) return;
+    if (!aviso || saveLock.current || porGaveta) return;
     if (String(aviso.qty || '').trim() === '') {
       toast({ variant: 'destructive', title: 'Informe a quantidade' });
       return;
     }
 
-    const val = parseQtd(aviso.qty);
+    const val=parseCountAmount(aviso.qty);
+    if(val===null){toast({variant:'destructive',title:'Quantidade inválida'});return;}
+    saveLock.current=true;setSavingCount(true);
     try {
       const nova = modo === 'add'
         ? (Number(aviso.item.qtd_contada) || 0) + val
@@ -471,11 +469,11 @@ export default function InventarioConference({
         title: 'Erro ao atualizar contagem',
         description: error?.message,
       });
-    }
+    }finally{saveLock.current=false;setSavingCount(false);}
   }
 
   async function concluir() {
-    if (!inventario) return;
+    if (!inventario || !itemsReady || saveLock.current) return;
     setConcluindo(true);
 
     try {
@@ -590,31 +588,25 @@ export default function InventarioConference({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-6">
+            {inventario && (step==='documento'||step==='resultado') && <Button variant="outline" size="sm" className="gap-1.5" onClick={exportar} disabled={step==='documento'&&!itemsReady}><Download className="h-4 w-4"/> Exportar PDF</Button>}
             {step === 'documento' && inventario ? (
               <Button
                 variant="outline"
                 size="sm"
                 className="gap-2"
                 onClick={() => setConfirmConcluir(true)}
-                disabled={concluindo || total === 0}
+                disabled={concluindo || savingCount || !itemsReady || total === 0 || porGaveta}
               >
                 <FileCheck2 className="h-4 w-4" />
                 Concluir
               </Button>
             ) : null}
-            <button
-              type="button"
-              onClick={() => handleClose(false)}
-              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              aria-label="Fechar"
-            >
-              <X className="h-5 w-5" />
-            </button>
+
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5 scrollbar-thin">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 scrollbar-thin">
           {step === 'criterios' ? (
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
               <div className="space-y-4">
@@ -717,225 +709,25 @@ export default function InventarioConference({
           ) : null}
 
           {step === 'documento' && inventario ? (
-            <div className="space-y-4">
-              {onForaEstoque ? <Button variant="outline" className="h-12 w-full" onClick={() => onForaEstoque(inventario.id)}>
-                Encontrei um item fora do estoque
-              </Button> : null}
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-xl border bg-card px-3 py-2.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Depósito</p>
-                  <p className="mt-1 truncate text-sm font-semibold">{depositoLabel(depositoAtual)}</p>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[220px] flex-1">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/>
+                  <Input value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar produto..." className="h-8 pl-8"/>
                 </div>
-                <div className="rounded-xl border bg-card px-3 py-2.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Setor</p>
-                  <p className="mt-1 truncate text-sm font-semibold">{setorAtual?.nome || 'Todos os setores'}</p>
-                </div>
-                <div className="rounded-xl border bg-card px-3 py-2.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Progresso</p>
-                  <p className="mt-1 text-sm font-semibold tabular-nums">{conferidosCount} / {total} itens</p>
-                </div>
-                <div className="rounded-xl border bg-card px-3 py-2.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Conclusão</p>
-                  <p className="mt-1 text-sm font-semibold tabular-nums">{pct}%</p>
-                </div>
+                <span className="text-xs text-muted-foreground tabular-nums">{linhas.filter(r=>r.qtd_contada!=null).length} / {linhas.length} contados</span>
+                {onForaEstoque&&<Button variant="outline" size="sm" onClick={()=>onForaEstoque(inventario.id)}>Produto encontrado</Button>}
               </div>
-
-              <Progress value={pct} className="h-2" />
-
-              {total === 0 ? (
-                <Card className="rounded-2xl border p-10 text-center shadow-none">
-                  <Package className="mx-auto h-10 w-10 text-muted-foreground/40" />
-                  <p className="mt-3 font-medium">Nenhum produto neste escopo</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Feche o documento e revise depósito/setor/filtros antes de continuar.
-                  </p>
-                </Card>
-              ) : (
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
-                  <div className="space-y-4">
-                    <Card className="overflow-hidden rounded-2xl border shadow-none">
-                      <div className="border-b bg-muted/20 px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <Search className="h-4 w-4 text-muted-foreground" />
-                          <h3 className="text-sm font-semibold">Selecionar produto</h3>
-                        </div>
-                      </div>
-
-                      <div className="p-4">
-                        <div className="relative">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                          <Input
-                            value={busca}
-                            onChange={(e) => setBusca(e.target.value)}
-                            placeholder="Nome, código ou referência..."
-                            className="pl-9"
-                          />
-                        </div>
-
-                        <div className="mt-3 max-h-[260px] overflow-y-auto rounded-xl border scrollbar-thin">
-                          {resultadosBusca.length === 0 ? (
-                            <p className="px-4 py-8 text-center text-xs text-muted-foreground">
-                              Nenhum produto encontrado.
-                            </p>
-                          ) : (
-                            resultadosBusca.map((produto) => {
-                              const contado = contadosIds.has(produto.id);
-                              return (
-                                <button
-                                  type="button"
-                                  key={produto.id}
-                                  onClick={() => selecionarProduto(produto)}
-                                  className="flex w-full items-center gap-3 border-b px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-accent"
-                                >
-                                  <div className={
-                                    contado
-                                      ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700'
-                                      : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground'
-                                  }>
-                                    {contado ? <Check className="h-4 w-4" /> : <Package className="h-4 w-4" />}
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium">{produto.nome}</p>
-                                    <p className="truncate font-mono text-[11px] text-muted-foreground">
-                                      {produto.codigo || 'sem código'}
-                                    </p>
-                                  </div>
-                                  {contado ? (
-                                    <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
-                                      Conferido
-                                    </Badge>
-                                  ) : (
-                                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                                  )}
-                                </button>
-                              );
-                            })
-                          )}
-                        </div>
-                      </div>
-                    </Card>
-
-                    <Card className="overflow-hidden rounded-2xl border shadow-none">
-                      <div className="border-b bg-muted/20 px-4 py-3">
-                        <h3 className="text-sm font-semibold">Contagem física</h3>
-                        <p className="text-xs text-muted-foreground">Selecione um produto e informe a quantidade encontrada.</p>
-                      </div>
-
-                      {!produtoAtivo ? (
-                        <div className="px-5 py-12 text-center text-sm text-muted-foreground">
-                          Selecione um produto na lista acima para iniciar a contagem.
-                        </div>
-                      ) : (
-                        <div className="space-y-4 p-4">
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                              <Package className="h-5 w-5" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="font-semibold leading-tight">{produtoAtivo.nome}</p>
-                              <p className="mt-1 font-mono text-xs text-muted-foreground">{produtoAtivo.codigo || '—'}</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Saldo sistema</p>
-                              <p className="text-xl font-semibold tabular-nums">
-                                {formatQtd(sistAtivo)} <span className="text-xs font-normal text-muted-foreground">{produtoAtivo.unidade || 'un'}</span>
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-                            <Input
-                              ref={inputRef}
-                              type="text"
-                              inputMode="decimal"
-                              value={qtdInput}
-                              onChange={(e) => setQtdInput(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') confirmar();
-                              }}
-                              placeholder="Quantidade contada"
-                              className="h-12 text-center text-lg font-semibold"
-                            />
-                            <Button onClick={confirmar} className="h-12 gap-2 px-6">
-                              <Check className="h-4 w-4" />
-                              Registrar
-                            </Button>
-                          </div>
-
-                          {diffLive !== null ? (
-                            <div className={
-                              diffLive === 0
-                                ? 'rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-700'
-                                : 'rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-sm font-medium text-amber-700'
-                            }>
-                              {diffLive === 0
-                                ? 'Contagem confere com o saldo do sistema'
-                                : `Diferença prevista: ${diffLive > 0 ? '+' : ''}${formatQtd(diffLive)} ${produtoAtivo.unidade || 'un'}`}
-                            </div>
-                          ) : null}
-                        </div>
-                      )}
-                    </Card>
-                  </div>
-
-                  <Card className="h-fit overflow-hidden rounded-2xl border shadow-none">
-                    <div className="flex items-center justify-between border-b bg-muted/20 px-4 py-3">
-                      <div>
-                        <h3 className="text-sm font-semibold">Itens conferidos</h3>
-                        <p className="text-xs text-muted-foreground">Clique em uma linha para recontar.</p>
-                      </div>
-                      <Badge variant="outline">{items.length}</Badge>
-                    </div>
-
-                    <div className="max-h-[570px] overflow-auto scrollbar-thin">
-                      {items.length === 0 ? (
-                        <div className="px-5 py-12 text-center text-sm text-muted-foreground">
-                          Nenhum item contado ainda.
-                        </div>
-                      ) : (
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Produto</TableHead>
-                              <TableHead className="text-right">Sistema</TableHead>
-                              <TableHead className="text-right">Contado</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {items.map((item) => {
-                              const produto = alvo.find((p) => p.id === item.produto_id);
-                              const sist = produto ? qtdSistema(produto, saldos, criteriosDoc) : Number(item.qtd_sistema) || 0;
-                              const diff = (Number(item.qtd_contada) || 0) - sist;
-                              return (
-                                <TableRow
-                                  key={item.id}
-                                  className="cursor-pointer"
-                                  onClick={() => produto && selecionarProduto(produto)}
-                                >
-                                  <TableCell>
-                                    <p className="max-w-[210px] truncate text-sm font-medium">{item.nome}</p>
-                                    <p className={
-                                      Math.abs(diff) < 0.0001
-                                        ? 'text-[10px] text-emerald-700'
-                                        : 'text-[10px] text-amber-700'
-                                    }>
-                                      {Math.abs(diff) < 0.0001
-                                        ? 'Confere'
-                                        : `Dif. ${diff > 0 ? '+' : ''}${formatQtd(diff)}`}
-                                    </p>
-                                  </TableCell>
-                                  <TableCell className="text-right text-xs tabular-nums">{formatQtd(sist)}</TableCell>
-                                  <TableCell className="text-right text-sm font-semibold tabular-nums">{formatQtd(item.qtd_contada)}</TableCell>
-                                </TableRow>
-                              );
-                            })}
-                          </TableBody>
-                        </Table>
-                      )}
-                    </div>
-                  </Card>
-                </div>
-              )}
+              {porGaveta&&<p className="text-xs text-muted-foreground">Contagem por gaveta: consulte e exporte aqui. Edite ou conclua no mobile para preservar as contagens por posição.</p>}
+              {itemError?<p role="alert" className="rounded-lg border p-3 text-xs text-destructive">Não foi possível carregar as contagens. Feche e reabra o inventário.</p>:
+                <InventarioTabela rows={linhasVisiveis} loading={!itemsReady} reference="Saldo atual do depósito" renderCount={row=>{
+                  if(porGaveta||!alvo.some(p=>p.id===row.produto_id))return inventoryQty(row.qtd_contada,row.unidade);
+                  if(ativoId===row.produto_id)return <form className="flex items-center justify-end gap-1" onSubmit={e=>{e.preventDefault();confirmar();}}>
+                    <Input ref={inputRef} aria-label={'Quantidade contada de '+row.nome} inputMode="decimal" value={qtdInput} onChange={e=>setQtdInput(e.target.value)} className="h-7 w-24 text-right" disabled={savingCount}/>
+                    <Button size="sm" type="submit" className="h-7 px-2" disabled={savingCount}><Check className="h-3.5 w-3.5"/></Button>
+                  </form>;
+                  return <button type="button" disabled={savingCount} onClick={()=>selecionarProduto(row.produto)} className="rounded px-2 py-1 font-medium text-primary hover:bg-accent">{row.qtd_contada==null?'Contar':inventoryQty(row.qtd_contada,row.unidade)}</button>;
+                }}/>}
             </div>
           ) : null}
 
@@ -962,39 +754,7 @@ export default function InventarioConference({
                   </div>
                 </div>
 
-                <div className="max-h-[52vh] overflow-auto scrollbar-thin">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="min-w-[260px]">Produto</TableHead>
-                        <TableHead className="text-right">Sistema</TableHead>
-                        <TableHead className="text-right">Contado</TableHead>
-                        <TableHead className="text-right">Diferença</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {resultado.itens.map((item) => (
-                        <TableRow key={item.produto_id}>
-                          <TableCell>
-                            <p className="text-sm font-medium">{item.nome}</p>
-                            <p className="font-mono text-[11px] text-muted-foreground">{item.codigo || '—'}</p>
-                          </TableCell>
-                          <TableCell className="text-right text-sm tabular-nums">{formatQtd(item.qtd_sistema)}</TableCell>
-                          <TableCell className="text-right text-sm font-medium tabular-nums">{formatQtd(item.qtd_contada)}</TableCell>
-                          <TableCell className="text-right">
-                            <span className={
-                              item.status === 'acerto'
-                                ? 'text-sm text-muted-foreground'
-                                : 'text-sm font-semibold text-amber-700'
-                            }>
-                              {item.divergencia > 0 ? '+' : ''}{formatQtd(item.divergencia)}
-                            </span>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <InventarioTabela rows={linhasResultado} reference="Saldo do sistema registrado no fechamento"/>
               </Card>
 
               {resultado.total_divergencias > 0 ? (
@@ -1073,10 +833,10 @@ export default function InventarioConference({
               />
 
               <div className="mt-3 flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={() => aplicarAviso('add')}>
+                <Button variant="outline" className="flex-1" disabled={savingCount} onClick={() => aplicarAviso('add')}>
                   Somar quantidade
                 </Button>
-                <Button className="flex-1" onClick={() => aplicarAviso('recontar')}>
+                <Button className="flex-1" disabled={savingCount} onClick={() => aplicarAviso('recontar')}>
                   Recontar
                 </Button>
               </div>
