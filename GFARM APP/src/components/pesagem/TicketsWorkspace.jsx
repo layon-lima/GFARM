@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   FileText,
   LockKeyhole,
-  Package,
+  Activity,
   Pencil,
   Play,
   Printer,
@@ -1980,7 +1980,10 @@ export default function TicketsWorkspace({
     return (
       <div
         key={etapa}
-        className={`flex w-full flex-col justify-center rounded-lg border p-3 lg:min-h-[104px] lg:px-4 lg:py-4 ${
+        data-step={etapa}
+        data-active={ativo}
+        data-done={registrado > 0}
+        className={`ticket-step flex w-full flex-col justify-center rounded-lg border p-3 lg:min-h-[104px] lg:px-4 lg:py-4 ${
           ativo ? 'border-primary bg-primary/5' : 'border-border bg-muted/20'
         }`}
       >
@@ -2632,19 +2635,19 @@ export default function TicketsWorkspace({
                   onClick={editarTicketDoResumo}
                   disabled={!resumoTicket || saving || autoCapturando || !!autoPopup || !!salvoParaImpressao || capturaPendente || digitacaoPendente}
                   aria-label="EDITAR">
-                  <Pencil className="h-3.5 w-3.5" /> EDITAR
+                  <Pencil className="h-3.5 w-3.5" /> Editar
                 </Button>
                 <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 px-2 font-bold"
                   onClick={() => imprimirTicket(resumoTicket, true)}
                   disabled={!resumoTicket || saving || autoCapturando || !!autoPopup || !!salvoParaImpressao}
                   aria-label="IMPRIMIR">
-                  <Printer className="h-3.5 w-3.5" /> IMPRIMIR
+                  <Printer className="h-3.5 w-3.5" /> Imprimir
                 </Button>
                 <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 px-2 font-bold"
                   onClick={() => setPesquisaAberta(true)}
                   disabled={saving || autoCapturando || !!autoPopup || !!salvoParaImpressao}
                   aria-label="PESQUISA">
-                  <Search className="h-3.5 w-3.5" /> PESQUISA
+                  <Search className="h-3.5 w-3.5" /> Pesquisa
                 </Button>
               </div>
             </div>
@@ -2689,7 +2692,7 @@ export default function TicketsWorkspace({
               ))}
             </div>
 
-            <div className="space-y-2 rounded-lg border p-2.5 text-xs lg:space-y-3 lg:p-3 lg:text-[13px]">
+            <div className="ticket-totals space-y-2 rounded-lg border p-2.5 text-xs lg:space-y-3 lg:p-3 lg:text-[13px]">
               <div className="flex items-center justify-between gap-2">
                 <span>1ª Pesagem</span>
                 <span className="font-semibold">
@@ -2805,7 +2808,7 @@ export default function TicketsWorkspace({
                 {mostrandoRemoto ? 'Peso em tempo real pela VPS — SOMENTE CONSULTA' : 'Peso em tempo real'}
               </p>
               <div className="flex items-center gap-2">
-                <Package className="h-5 w-5 shrink-0 text-primary" />
+                <Activity className="h-5 w-5 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1 text-right text-3xl font-bold tabular-nums 2xl:text-4xl">
                   {displayPeso}
                 </span>
@@ -2819,10 +2822,12 @@ export default function TicketsWorkspace({
               </p>
             )}
 
-            {renderizarQuadroPeso(1)}
-            {renderizarQuadroPeso(2)}
+            <div className="ticket-steps">
+              {renderizarQuadroPeso(1)}
+              {renderizarQuadroPeso(2)}
+            </div>
 
-            <div className="flex items-center rounded-lg border bg-muted/25 px-3 py-2.5 lg:min-h-[86px] lg:px-4 lg:py-4">
+            <div className="ticket-net flex items-center rounded-lg border bg-muted/25 px-3 py-2.5 lg:min-h-[86px] lg:px-4 lg:py-4">
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="text-xs font-semibold lg:text-sm">Peso Líquido</span>
                 <span className="text-3xl font-bold tabular-nums text-primary 2xl:text-4xl">
