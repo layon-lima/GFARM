@@ -1,3 +1,4 @@
+import './tickets.css';
 import QuickCreateField from '@/components/QuickCreateField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -2073,7 +2074,7 @@ export default function TicketsWorkspace({
 
   return (
     <div className="flex min-h-0 flex-col gap-2 lg:h-full lg:overflow-hidden">
-      <div className="grid min-h-0 min-w-0 flex-1 items-stretch gap-3 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(270px,0.85fr)]">
+      <div className="ticket-panels grid min-h-0 min-w-0 flex-1 items-stretch gap-3 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(270px,0.85fr)]">
           <Card className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border shadow-none">
             <div className="shrink-0 border-b bg-muted/15 px-3 py-2">
               <div className="flex items-center gap-2">
@@ -2171,7 +2172,7 @@ export default function TicketsWorkspace({
                   </Button>
                 </div>
               ) : (
-              <div className="flex min-h-full flex-col gap-3">
+              <div className="ticket-form flex min-h-full flex-col gap-3">
             <div className="flex shrink-0 flex-col gap-2 border-b pb-3 sm:flex-row sm:items-center lg:gap-3">
               <div className="sm:min-w-[95px]">
                 <p className="text-sm font-semibold">Tipo de ticket</p>
@@ -2230,9 +2231,10 @@ export default function TicketsWorkspace({
             </div>
               <fieldset
                 disabled={!tipoAtual}
-                className="flex min-w-0 flex-1 flex-col gap-3 disabled:opacity-55 lg:[&_input]:h-10 lg:[&_button[data-state]]:h-10 lg:[&_label]:text-[13px]"
+                className="flex min-w-0 flex-1 flex-col gap-3 disabled:opacity-80 lg:[&_input]:h-10 lg:[&_button[data-state]]:h-10 lg:[&_label]:text-[13px]"
                 aria-label="Dados do ticket: escolha o tipo antes de preencher"
               >
+                <div className="ticket-fields">
               {isVenda && (
                 <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_170px]">
                   <div className="space-y-1.5">
@@ -2280,7 +2282,7 @@ export default function TicketsWorkspace({
                 </div>
               )}
 
-              <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:flex-1 lg:content-evenly">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:flex-1 lg:content-between">
                 <div className="order-1 min-w-0 space-y-1.5 lg:col-span-2">
                   <Label>Motorista *</Label>
 
@@ -2610,6 +2612,7 @@ export default function TicketsWorkspace({
                   />
                 </div>
               </div>
+                </div>
               </fieldset>
               </div>
               )}
@@ -2652,13 +2655,13 @@ export default function TicketsWorkspace({
             </p>
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:p-4">
-            <div className="flex min-h-0 flex-1 flex-col justify-around gap-3 overflow-y-auto">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
             {ticketPreview?.status === 'aberto' && (
               <div className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900">
                 Ticket selecionado para consulta. Para carregar na operação, use Continuar pesagem abaixo.
               </div>
             )}
-            <div className="space-y-1.5 rounded-lg bg-muted/20 p-2.5 text-xs lg:space-y-2 lg:p-3 lg:text-[13px]">
+            <div className="ticket-details flex flex-1 flex-col text-xs lg:text-[13px]">
               {[
                 ['Ticket', resumoTicket?.numero || 'Novo ticket'],
                 ['Status', resumoTicket?.status === 'fechado'
@@ -2719,7 +2722,7 @@ export default function TicketsWorkspace({
             </div>
             </div>
 
-            <div className="shrink-0 space-y-2 border-t pt-2">
+            <div className="shrink-0 space-y-2 empty:hidden">
             {ticketPreview ? (
               <>
                 {ticketPreview.status === 'aberto' ? (
@@ -2796,8 +2799,8 @@ export default function TicketsWorkspace({
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3 lg:justify-between lg:gap-4 lg:p-4">
-            <div className="flex flex-col justify-center rounded-lg border border-primary/20 bg-primary/5 p-3 lg:min-h-[104px] lg:px-4 lg:py-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3 ticket-scale lg:gap-3 lg:p-4">
+            <div className="ticket-live flex flex-col justify-center rounded-lg border border-primary/20 bg-primary/5 p-3 lg:min-h-[104px] lg:px-4 lg:py-4">
               <p className="mb-1 text-xs text-muted-foreground lg:mb-1.5 lg:text-[13px]">
                 {mostrandoRemoto ? 'Peso em tempo real pela VPS — SOMENTE CONSULTA' : 'Peso em tempo real'}
               </p>
@@ -2834,7 +2837,7 @@ export default function TicketsWorkspace({
 
             <Button
               type="button"
-              className="mt-auto h-12 w-full bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 lg:mt-0 lg:h-14 lg:text-[15px]"
+              className="mt-auto h-12 w-full bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 lg:mt-0 lg:shrink-0 lg:h-14 lg:text-[15px]"
               disabled={saving || lendo || ticketFechado || !tipoAtual || (etapaManual || etapaCaptura) === 0 || pesquisaAberta || !!ticketPreviewId || !!autoPopup || !!salvoParaImpressao}
               onClick={confirmarPesoSelecionado}
             >
