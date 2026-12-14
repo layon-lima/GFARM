@@ -901,7 +901,11 @@ REPORTS: dict[str, dict[str, Any]] = {
 
 # Relatórios derivados reaproveitam colunas e filtros do relatório-base.
 for _key in ("entradas_estoque", "saidas_estoque", "transferencias_estoque", "estornos_estoque"):
-    REPORTS[_key]["columns"] = REPORTS["movimentos_estoque"]["columns"]
+    colunas = REPORTS["movimentos_estoque"]["columns"].copy()
+    if _key == "saidas_estoque":
+        referencia = next(i for i, col in enumerate(colunas) if col["key"] == "referencia_externa")
+        colunas.insert(referencia + 1, _col("maquina_nome", "Nome da máquina"))
+    REPORTS[_key]["columns"] = colunas
     REPORTS[_key]["filters"] = [
         f for f in REPORTS["movimentos_estoque"]["filters"]
         if f["key"] != "tipo_movimento"
@@ -972,7 +976,32 @@ def _direcao(tipo: str) -> str:
     return tipo or "—"
 
 
-def _movimento_rows(db: Session, ctx: dict[str, Any]) -> list[dict[str, Any]]:
+def _nomes_maquinas_saidas(db: Session, maquinas: dict[str, Maquina], documentos) -> dict[str, str]:
+    abastecimentos = [doc for doc in documentos if doc.tipo_movimento == "ABASTECIMENTO"]
+    if not abastecimentos:
+        return {}
+
+    por_origem = dict(db.execute(select(Abastecimento.id, Abastecimento.maquina_id)).all())
+    # Documentos antigos podem ter apenas a referência. Não adivinhar códigos duplicados.
+    por_codigo = {}
+    for maquina in maquinas.values():
+        codigo = (maquina.codigo or "").strip().upper()
+        if codigo:
+            por_codigo[codigo] = maquina if codigo not in por_codigo else None
+
+    nomes = {}
+    for doc in abastecimentos:
+        maquina_id = por_origem.get(doc.documento_origem_id)
+        if maquina_id:
+            maquina = maquinas.get(maquina_id)
+        else:
+            maquina = por_codigo.get((doc.referencia_externa or "").strip().upper())
+        if maquina:
+            nomes[doc.id] = maquina.nome
+    return nomes
+
+
+def _movimento_rows(db: Session, ctx: dict[str, Any], *, incluir_maquina: bool = False) -> list[dict[str, Any]]:
     documentos = db.scalars(
         select(EstoqueDocumento).order_by(EstoqueDocumento.data_documento.desc())
     ).all()
@@ -983,6 +1012,7 @@ def _movimento_rows(db: Session, ctx: dict[str, Any]) -> list[dict[str, Any]]:
         )
     ).all()
 
+    nomes = _nomes_maquinas_saidas(db, ctx["maquinas"], documentos) if incluir_maquina else {}
     itens_por_doc: dict[str, list[EstoqueDocumentoItem]] = defaultdict(list)
     for item in itens:
         itens_por_doc[item.documento_id].append(item)
@@ -1016,6 +1046,7 @@ def _movimento_rows(db: Session, ctx: dict[str, Any]) -> list[dict[str, Any]]:
                 "direcao": _direcao(doc.tipo_movimento),
                 "origem_modulo": doc.origem_modulo,
                 "referencia_externa": doc.referencia_externa or "",
+                **({"maquina_nome": nomes.get(doc.id, "—")} if incluir_maquina else {}),
                 "produto_codigo": prod.codigo if prod else "",
                 "produto_nome": prod.nome if prod else "—",
                 "quantidade": _num(item.quantidade),
@@ -1193,7 +1224,7 @@ def _build_rows(codigo: str, db: Session, current_user: User) -> list[dict[str, 
     pedidos = ctx["pedidos"]
 
     if codigo in {"movimentos_estoque", "entradas_estoque", "saidas_estoque", "transferencias_estoque", "estornos_estoque"}:
-        rows = _movimento_rows(db, ctx)
+        rows = _movimento_rows(db, ctx, incluir_maquina=codigo == "saidas_estoque")
         grupo = REPORTS[codigo].get("mov_group")
         if grupo == "entrada":
             rows = [r for r in rows if r["tipo_movimento"] in MOVIMENTOS_ENTRADA]
