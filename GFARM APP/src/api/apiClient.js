@@ -1029,6 +1029,11 @@ async function uploadFile(file) {
 
 
 export const api = {
+  central: {
+    painel: () => request("/integracoes/central", { cache: "no-store" }),
+    ativar: dados => request("/integracoes/central/regras", { method: "POST", body: JSON.stringify(dados) }),
+    pausar: id => request("/integracoes/central/regras/" + encodeURIComponent(id) + "/pausar", { method: "POST" }),
+  },
   entities,
 
   balanca: {
