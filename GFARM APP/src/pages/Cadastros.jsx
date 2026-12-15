@@ -11,7 +11,6 @@ import {
   PackagePlus,
   Smartphone,
   Tractor,
-  Workflow,
   Users,
   Warehouse,
 } from 'lucide-react';
@@ -21,7 +20,6 @@ import SearchSelect from '@/components/SearchSelect';
 import SetorManager from '@/components/cadastros/SetorManager';
 import DepositoManager from '@/components/cadastros/DepositoManager';
 import MaquinaManager from '@/components/cadastros/MaquinaManager';
-import Integracoes from "@/components/cadastros/Integracoes";
 import GavetaManager from '@/components/cadastros/GavetaManager';
 import ProdutosManager from '@/components/cadastros/ProdutosManager';
 import PessoasManager from '@/components/cadastros/PessoasManager';
@@ -40,10 +38,6 @@ import { entradaSaldoMobileApi } from '@/api/entradaSaldoMobileClient';
 
 
 const CADASTROS = {
-  integracoes: {
-    label: "Integrações", icon: Workflow, componente: Integracoes, grupo: "Administração",
-    descricao: "Envie movimentações confirmadas para controles da Central.",
-  },
   pessoas: {
     label: 'Pessoas',
     descricao:
@@ -206,7 +200,6 @@ export default function Cadastros() {
       'ano_safra',
     ];
 
-    if (user?.role === 'admin') lista.push('integracoes');
     if (canAccessUsuarios(user)) {
       lista.push('usuarios');
     }
