@@ -229,10 +229,6 @@ export default function Movimentacoes() {
   } = data;
 
   const nfe = useNfeImport({
-    produtos,
-    setores,
-    maquinas,
-    gavetas,
     onImported: load,
   });
 
@@ -936,7 +932,7 @@ export default function Movimentacoes() {
   return (
     <NfeDropZone
       onDropFile={nfe.processFile}
-      disabled={nfe.importing}
+      disabled={nfe.importing || !!nfe.preview || saving}
     >
       <div className="gfarm-movements w-full min-w-0 space-y-3 p-3 lg:px-4 xl:px-5">
         <Card className="border-border/70 p-3 shadow-sm">
@@ -2040,15 +2036,10 @@ export default function Movimentacoes() {
         {nfe.preview && (
           <NfePreviewDialog
             open
-            nfeInfo={{
-              nNF:
-                nfe.preview.nNF,
-              emitente:
-                nfe.preview.emitente,
-              chave:
-                nfe.preview.chave,
-            }}
-            items={nfe.preview.items}
+            nfeInfo={nfe.preview}
+            importing={nfe.importing}
+            podeCadastrar={hasPermission(user, 'page.cadastros')}
+            onReload={load}
             produtos={produtos}
             setores={setores}
             maquinas={maquinas}

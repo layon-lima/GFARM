@@ -16,7 +16,7 @@ export default function NfeImportButton({ importing, onFile }) {
       <input
         ref={inputRef}
         type="file"
-        accept=".xml"
+        accept=".xml,.pdf,text/xml,application/xml,application/pdf"
         className="hidden"
         onChange={handleChange}
       />
@@ -30,12 +30,12 @@ export default function NfeImportButton({ importing, onFile }) {
         {importing ? (
           <>
             <div className="w-4 h-4 border-2 border-muted border-t-primary rounded-full animate-spin mr-2" />
-            Importando…
+            Lendo nota…
           </>
         ) : (
           <>
             <Upload className="w-4 h-4 mr-2" />
-            Importar XML (NF-e)
+            Importar NF-e (PDF ou XML)
           </>
         )}
       </Button>

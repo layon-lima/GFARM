@@ -48,6 +48,13 @@ router = APIRouter(
 )
 
 
+class ItemFiscalNFe(BaseModel, extra="forbid"):
+    # Quantidade original da linha da NF-e, mesmo em entradas parciais.
+    quantidade: Decimal = Field(gt=0)
+    valor_unitario: Decimal | None = Field(default=None, ge=0)
+    valor_total: Decimal | None = Field(default=None, ge=0)
+
+
 class MovimentoItemRequest(BaseModel):
     produto_id: str
     quantidade: Decimal = Field(gt=0)
@@ -66,6 +73,7 @@ class MovimentoItemRequest(BaseModel):
     lote_destino_id: str | None = None
 
     custo_unitario: Decimal | None = None
+    fiscal_nfe: ItemFiscalNFe | None = None
     data_validade: str | None = None
     observacao: str | None = None
 
@@ -190,6 +198,13 @@ def _exigir_movimentacao_permitida(
 ):
     origem = str(dados.origem_modulo or "").strip().lower()
     tipo = str(dados.tipo_movimento or "").strip().upper()
+
+    # A aprovação de Recebimentos chama o motor internamente. O cliente não
+    # pode se passar pela fila ou criar a marca de pendência por texto livre.
+    if origem == "controles_recebimentos" or any(
+        "CUSTO_PENDENTE_NF_SEM_PRECO" in (item.observacao or "") for item in dados.itens
+    ):
+        raise HTTPException(400, "Origem ou marcador reservado ao controle fiscal do estoque.")
 
     if tipo == "ENTRADA_SALDO_ADMIN":
         if not tem_permissao(

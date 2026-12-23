@@ -1,442 +1,95 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '@/api/apiClient';
 import { estoqueApi } from '@/api/estoqueClient';
 import { useToast } from '@/components/ui/use-toast';
-import {
-  parseNfeXml,
-  validarItemNfe,
-} from '@/lib/nfeParser';
-import { setorControlaValidade } from '@/lib/lotes';
-import { convertQtyForProduto } from '@/lib/units';
+import { invalidateEstoque } from '@/lib/useEntidades';
+import { lerArquivoNfe } from '@/lib/lerArquivoNfe';
+import { prepararEntrada } from '@/lib/conferenciaMovimentosNfe';
 
-
-export function useNfeImport({
-  produtos,
-  setores,
-  onImported,
-}) {
-  const [importing, setImporting] =
-    useState(false);
-
-  const [preview, setPreview] =
-    useState(null);
-
+export function useNfeImport({ onImported }) {
+  const [importing, setImporting] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const busy = useRef(false);
   const { toast } = useToast();
 
+  function aguardar(valor) {
+    busy.current = valor;
+    setImporting(valor);
+  }
 
-  async function processFile(file) {
-    if (!file) return;
-
-    setImporting(true);
-
+  async function processFile(file, count = 1) {
+    if (!file || busy.current || preview) return;
+    aguardar(true);
     try {
-      const xmlText =
-        await file.text();
-
-      const {
-        nNF,
-        emitente,
-        chave,
-        items,
-      } = parseNfeXml(xmlText);
-
-      if (items.length === 0) {
-        toast({
-          title:
-            'Nenhum item encontrado',
-          description:
-            'O XML não contém produtos para importar.',
-          variant: 'destructive',
-        });
-
-        return;
-      }
-
-      setPreview({
-        nNF,
-        emitente,
-        chave,
-        items,
-      });
+      if (count !== 1) throw new Error('Solte uma única nota por vez.');
+      setPreview(await lerArquivoNfe(file));
     } catch (err) {
-      toast({
-        title:
-          'Erro ao importar XML',
-        description:
-          err.message ||
-          'Não foi possível processar o arquivo.',
-        variant: 'destructive',
-      });
+      toast({ title: 'Não foi possível abrir a nota', description: err.message, variant: 'destructive' });
     } finally {
-      setImporting(false);
+      aguardar(false);
     }
   }
 
-
-  async function confirm(
-    editedItems,
-    nfData
-  ) {
-    setImporting(true);
-
+  async function confirm(linhas, cabecalho) {
+    if (!preview || busy.current) return;
+    aguardar(true);
     try {
-      const numeroNf =
-        nfData?.numero_nf ??
-        preview.nNF;
-
-      const fornecedor =
-        nfData?.fornecedor ??
-        preview.emitente;
-
-      const chaveAcesso =
-        nfData?.chave_acesso ??
-        preview.chave;
-
-      const chaveBusca =
-        String(
-          chaveAcesso || ''
-        ).trim();
-
-      if (chaveBusca) {
-        const existentes =
-          await estoqueApi
-            .buscarDocumentos({
-              origem_modulo: 'nfe',
-              referencia_externa:
-                chaveBusca,
-              tipo_movimento:
-                'ENTRADA_COMPRA',
-              status:
-                'contabilizado',
-              limit: 10,
-            });
-
-        if (existentes.length > 0) {
-          toast({
-            title:
-              'NF-e já importada',
-            description:
-              'Esta nota fiscal já está ativa no estoque. Estorne a entrada anterior para reimportá-la.',
-            variant:
-              'destructive',
-          });
-
-          return;
-        }
-      }
-
-      let matched = 0;
-      let unmatched = 0;
-      let convertidos = 0;
-
-      const divergencias = [];
-      const itensMovimento = [];
-      const atualizacoesProduto = [];
-
-      for (
-        let indice = 0;
-        indice < editedItems.length;
-        indice++
-      ) {
-        const item =
-          editedItems[indice];
-
-        if (
-          item.create_new ||
-          !item.produto_id
-        ) {
-          unmatched++;
-          continue;
-        }
-
-        const produto =
-          (produtos || []).find(
-            (p) =>
-              p.id === item.produto_id
-          );
-
-        if (!produto) {
-          unmatched++;
-          continue;
-        }
-
-        const depositoId =
-          item.deposito_id ||
-          produto.deposito_id ||
-          '';
-
-        if (!depositoId) {
-          unmatched++;
-          continue;
-        }
-
-        const gavetaId =
-          item.gaveta_id ||
-          produto.gaveta_id ||
-          '';
-
-        const prodParaConv = {
-          ...produto,
-        };
-
-        const fatorCustom =
-          Number(item.fator_custom) ||
-          0;
-
-        if (fatorCustom > 0) {
-          prodParaConv.unidade_alt =
-            item.uCom;
-
-          prodParaConv.fator_conversao =
-            fatorCustom;
-        }
-
-        const valItem =
-          validarItemNfe(item);
-
-        if (!valItem.ok) {
-          divergencias.push(
-            `${item.xProd || item.cProd}: esperado R$ ${valItem.esperado}, lido R$ ${item.vProd}`
-          );
-        }
-
-        const conversao =
-          convertQtyForProduto(
-            item.qCom,
-            item.uCom,
-            prodParaConv
-          );
-
-        const qtdBase =
-          Number(conversao.qtd) || 0;
-
-        const qtdInformada =
-          Number(item.qCom) || 0;
-
-        if (
-          !(qtdBase > 0) ||
-          !(qtdInformada > 0)
-        ) {
-          unmatched++;
-          continue;
-        }
-
-        if (conversao.convertido) {
-          convertidos++;
-        }
-
-        const controlaValidade =
-          setorControlaValidade(
-            produto.setor_id,
-            setores
-          );
-
-        if (
-          controlaValidade &&
-          !item.data_validade
-        ) {
-          throw new Error(
-            `Validade obrigatória para ${produto.nome}.`
-          );
-        }
-
-        const valorTotal =
-          Number(item.vProd) || 0;
-
-        const valorUnitarioNfe =
-          Number(item.vUnCom) || 0;
-
-        const fatorEfetivo =
-          qtdInformada > 0
-            ? qtdBase /
-              qtdInformada
-            : 1;
-
-        const custoBase =
-          valorTotal > 0
-            ? valorTotal / qtdBase
-            : (
-                fatorEfetivo > 0
-                  ? valorUnitarioNfe /
-                    fatorEfetivo
-                  : valorUnitarioNfe
-              );
-
-        itensMovimento.push({
-          produto_id:
-            produto.id,
-          quantidade:
-            qtdInformada,
-          unidade:
-            item.uCom ||
-            produto.unidade ||
-            'un',
-          fator_conversao:
-            fatorCustom > 0
-              ? fatorCustom
-              : undefined,
-          deposito_destino_id:
-            depositoId,
-          gaveta_destino_id:
-            gavetaId,
-          custo_unitario:
-            custoBase,
-          data_validade:
-            controlaValidade
-              ? item.data_validade
-              : undefined,
-          observacao:
-            `NFITEM:${indice} | ${item.xProd || produto.nome}`,
+      const selecionados = linhas.filter(l => !l.edicao.ignorar);
+      if (!selecionados.length) throw new Error('Selecione pelo menos um item para receber.');
+      const itens = selecionados.map(prepararEntrada);
+      const chave = cabecalho.chave.trim();
+      const numero = cabecalho.nNF.trim();
+      const fornecedor = cabecalho.emitente.trim();
+      if (chave) {
+        const ativos = await estoqueApi.buscarDocumentos({
+          referencia_externa: chave, tipo_movimento: 'ENTRADA_COMPRA', status: 'contabilizado', limit: 10,
         });
-
-        atualizacoesProduto.push({
-          produto,
-          dados: {
-            ...(fatorCustom > 0
-              ? {
-                  unidade_alt:
-                    item.uCom,
-                  fator_conversao:
-                    fatorCustom,
-                }
-              : {}),
-            maquina_id:
-              item.maquina_id ||
-              produto.maquina_id ||
-              '',
-            gaveta_id:
-              gavetaId ||
-              produto.gaveta_id ||
-              '',
-            codigo_referencia:
-              item.codigo_referencia ||
-              produto.codigo_referencia ||
-              '',
-          },
-        });
-
-        matched++;
+        if (ativos.some(d => ['nfe', 'nfe_manual', 'controles_recebimentos'].includes(d.origem_modulo))) {
+          throw new Error('Esta chave já tem entrada no estoque. Confira Movimentos e Recebimentos antes de continuar.');
+        }
       }
-
-      if (itensMovimento.length === 0) {
-        throw new Error(
-          'Nenhum item válido foi selecionado para entrada.'
-        );
-      }
-
-      const origemId =
-        (
-          chaveBusca ||
-          `${numeroNf || 'SEM-NUMERO'}:${fornecedor || 'SEM-FORNECEDOR'}`
-        )
-          .slice(0, 100);
-
-      const referencia =
-        chaveBusca ||
-        String(
-          numeroNf || origemId
-        );
-
+      const ignorados = linhas.filter(l => l.edicao.ignorar).map(l => l.item.nItem);
+      const observacao = [`NF-e ${numero}`, preview.serie && `Série ${preview.serie}`, fornecedor,
+        preview.dhEmi?.slice(0, 10), preview.formato,
+        ignorados.length && `Itens ignorados: ${ignorados.join(', ')}`,
+      ].filter(Boolean).join(' | ');
       await estoqueApi.movimentar({
-        tipo_movimento:
-          'ENTRADA_COMPRA',
-        origem_modulo:
-          'nfe',
-        documento_origem_id:
-          origemId,
-        referencia_externa:
-          referencia,
-        observacao:
-          `NF-e ${numeroNf || ''}${
-            fornecedor
-              ? ` — ${fornecedor}`
-              : ''
-          }`,
-        itens: itensMovimento,
+        tipo_movimento: 'ENTRADA_COMPRA', origem_modulo: 'nfe',
+        documento_origem_id: chave || `${numero}:${fornecedor}`.slice(0, 100),
+        referencia_externa: chave || numero, observacao, itens,
       });
 
-      for (
-        const atualizacao
-        of atualizacoesProduto
-      ) {
-        const {
-          produto,
-          dados,
-        } = atualizacao;
-
-        await api.entities
-          .Produto
-          .update(
-            produto.id,
-            dados
-          );
-
-        Object.assign(
-          produto,
-          dados
-        );
-      }
-
-      toast({
-        title:
-          'Importação concluída',
-        description:
-          `${matched} entrada(s) registrada(s)${
-            convertidos > 0
-              ? `, ${convertidos} com conversão de unidade`
-              : ''
-          }${
-            unmatched > 0
-              ? `, ${unmatched} ignorado(s)`
-              : ''
-          }.`,
-      });
-
-      if (
-        divergencias.length > 0
-      ) {
-        toast({
-          variant: 'destructive',
-          title:
-            `Divergência de valor em ${divergencias.length} item(ns)`,
-          description:
-            divergencias
-              .slice(0, 3)
-              .join(' | ') +
-            (
-              divergencias.length > 3
-                ? ' ...'
-                : ''
-            ),
-        });
-      }
-
+      // O documento já existe. Falhas de cadastro não podem sugerir um segundo lançamento.
       setPreview(null);
+      let pendencias = 0;
+      for (const { produto, edicao, item, conferencia } of selecionados) {
+        const dados = {};
+        for (const campo of ['maquina_id', 'gaveta_id', 'codigo_referencia']) {
+          const valor = edicao[campo];
+          if (valor && valor !== produto[campo]) dados[campo] = valor;
+        }
+        if (conferencia.padrao == null && edicao.fator) {
+          dados.unidade_alt = item.uCom;
+          dados.fator_conversao = conferencia.fator;
+        }
+        if (Object.keys(dados).length) {
+          try { await api.entities.Produto.update(produto.id, dados); }
+          catch { pendencias++; }
+        }
+      }
+      invalidateEstoque();
       onImported?.();
-    } catch (err) {
       toast({
-        title: 'Erro ao importar',
-        description:
-          err.message ||
-          'Não foi possível concluir a importação.',
-        variant: 'destructive',
+        title: `NF-e ${numero} · entrada registrada`,
+        description: pendencias ? 'O estoque já foi atualizado. Revise os dados de cadastro que não foram salvos.' :
+          `${itens.length} item(ns) no estoque${ignorados.length ? ` e ${ignorados.length} ignorado(s)` : ''}.`,
       });
+    } catch (err) {
+      toast({ title: 'Confira a entrada da NF-e', description: err.message, variant: 'destructive' });
     } finally {
-      setImporting(false);
+      aguardar(false);
     }
   }
 
-
-  function close() {
-    setPreview(null);
-  }
-
-
-  return {
-    importing,
-    preview,
-    processFile,
-    confirm,
-    close,
-  };
+  return { importing, preview, processFile, confirm, close: () => { if (!busy.current) setPreview(null); } };
 }

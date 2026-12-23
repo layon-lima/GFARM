@@ -7,8 +7,10 @@ from typing import Any
 from sqlalchemy import Integer, cast, func, select
 from sqlalchemy.orm import Session
 
+from app.services.custo_nfe import DadosFiscaisIncompativeis, custo_unitario_na_base
 from app.services.unidades_estoque import (
     converter_quantidade_estoque,
+    fator_conversao_padrao,
 )
 from app.models import (
     Deposito,
@@ -568,7 +570,9 @@ def _valorizar_saldos_sem_custo_inicial(
         .join(EstoqueDocumento, EstoqueDocumento.id == EstoqueDocumentoItem.documento_id)
         .where(
             EstoqueDocumentoItem.produto_id == produto.id,
-            EstoqueDocumentoItem.observacao.contains("CUSTO_PENDENTE_NF_SEM_PRECO"),
+            EstoqueDocumentoItem.observacao.startswith("CUSTO_PENDENTE_NF_SEM_PRECO |", autoescape=True),
+            EstoqueDocumento.origem_modulo.in_(("controles_recebimentos", "nfe")),
+            EstoqueDocumento.tipo_movimento == "ENTRADA_COMPRA",
             EstoqueDocumento.status == "contabilizado",
         ).limit(1)
     )
@@ -1133,10 +1137,18 @@ def _obter_documento_idempotente(
         if existente is not None:
             return existente
 
-    if (
-        referencia_externa
-        and origem_modulo
-        in {"nfe", "nfe_manual"}
+    # Recebimentos registra um documento por linha da mesma NF. Entre os
+    # fluxos, só a chave completa identifica uma nota sem confundir números
+    # iguais de fornecedores diferentes. Ambos disputam o mesmo lock.
+    diretas = ("nfe", "nfe_manual")
+    recebimentos = "controles_recebimentos"
+    chave_nfe = (
+        tipo_movimento == "ENTRADA_COMPRA"
+        and len(referencia_externa or "") == 44
+        and referencia_externa.isascii() and referencia_externa.isdigit()
+    )
+    if referencia_externa and (
+        origem_modulo in diretas or (chave_nfe and origem_modulo == recebimentos)
     ):
         _bloquear_chave(
             db,
@@ -1147,13 +1159,16 @@ def _obter_documento_idempotente(
             ),
         )
 
+        origens = diretas
+        if chave_nfe and origem_modulo in diretas:
+            origens = (*diretas, recebimentos)
         existente = db.scalar(
             select(
                 EstoqueDocumento
             )
             .where(
                 EstoqueDocumento.origem_modulo
-                .in_(("nfe", "nfe_manual")),
+                .in_(origens),
                 EstoqueDocumento.referencia_externa
                 == referencia_externa,
                 EstoqueDocumento.tipo_movimento
@@ -1167,9 +1182,44 @@ def _obter_documento_idempotente(
         )
 
         if existente is not None:
+            if recebimentos in (origem_modulo, existente.origem_modulo):
+                fluxo = "Recebimentos" if origem_modulo in diretas else "Movimentos"
+                raise EstoqueErro(f"Esta NF-e já possui entrada ativa em {fluxo}.")
             return existente
 
     return None
+
+
+def _custo_importacao_nfe(dados: dict, fator: Decimal) -> dict:
+    """O total se refere à linha fiscal inteira, não à entrega parcial."""
+    fiscal = dados["fiscal_nfe"]
+    qtd_nf = _decimal(fiscal.get("quantidade"))
+    if qtd_nf <= 0 or _decimal(dados["quantidade"]) > qtd_nf:
+        raise EstoqueErro("Confira a quantidade recebida e a quantidade original da NF-e.")
+
+    unitario, total = fiscal.get("valor_unitario"), fiscal.get("valor_total")
+    if unitario is not None and total is not None:
+        esperado = _dinheiro(qtd_nf * _decimal(unitario))
+        if _decimal(unitario) < 0 or abs(esperado - _dinheiro(total)) > DINHEIRO:
+            raise EstoqueErro("O preço unitário e a quantidade divergem do total do item na NF-e.")
+
+    # Não usar o preço sugerido pelo cliente, nem para os itens sem preço.
+    # Nesses itens, a ausência da chave custo_unitario faz o motor ler a média
+    # atual sob lock, assim como na aprovação de Recebimentos.
+    item = dados.copy()
+    item.pop("custo_unitario", None)
+    if unitario is None and total is None:
+        item["usar_custo_medio_atual"] = True
+        item["origem_custo_recebimento"] = "medio_provisorio"
+    else:
+        try:
+            custo = custo_unitario_na_base(fiscal, fator)
+        except DadosFiscaisIncompativeis as erro:
+            raise EstoqueErro(str(erro)) from erro
+        item["custo_unitario"] = custo
+        item["origem_custo_recebimento"] = "fiscal"
+        item["valorizar_custo_pendente_inicial"] = custo > 0
+    return item
 
 
 def movimentar_estoque(
@@ -1223,6 +1273,7 @@ def movimentar_estoque(
     produtos_tocados: set[str] = set()
     lotes_tocados: set[str] = set()
     custo_recebimento_efetivo = None
+    precos_sem_media: dict[str, bool] = {}
 
     try:
         with db.begin():
@@ -1267,6 +1318,10 @@ def movimentar_estoque(
             numero_item = 0
 
             for dados in itens:
+                importacao_nfe = dados.get("fiscal_nfe") is not None
+                if importacao_nfe and (origem_modulo != "nfe" or tipo_movimento != "ENTRADA_COMPRA"):
+                    raise EstoqueErro("Dados fiscais só são aceitos na importação de compra por NF-e.")
+
                 produto_id = _normalizar_id(
                     dados.get(
                         "produto_id"
@@ -1303,13 +1358,24 @@ def movimentar_estoque(
                     "fator_conversao"
                 )
 
+                if importacao_nfe:
+                    if quantidade_informada != _decimal(dados["quantidade"]):
+                        raise EstoqueErro("Use até três casas decimais na quantidade recebida.")
+                    unidade_nf = str(dados.get("unidade") or "").strip()
+                    if not unidade_nf:
+                        raise EstoqueErro("A unidade comercial da NF-e é obrigatória.")
+                    padrao = fator_conversao_padrao(unidade_nf, produto.unidade)
+                    if unidade_nf.upper() == str(produto.unidade or "").strip().upper():
+                        padrao = Decimal("1")
+                    if padrao is not None and fator_override is not None and _decimal(fator_override) != padrao:
+                        raise EstoqueErro(f"Conversão física fixa: 1 {unidade_nf} = {padrao} {produto.unidade}.")
+
                 if (
                     fator_override is not None
                     and fator_override != ""
                 ):
-                    fator_conversao = _custo(
-                        fator_override
-                    )
+                    fator_exato = _decimal(fator_override)
+                    fator_conversao = _custo(fator_exato)
 
                     if fator_conversao <= 0:
                         raise EstoqueErro(
@@ -1344,7 +1410,7 @@ def movimentar_estoque(
                             quantidade_informada,
                             dados.get("unidade"),
                             permitir_conversao_padrao=(
-                                origem_modulo == "controles_recebimentos"
+                                (origem_modulo == "controles_recebimentos" or importacao_nfe)
                                 and tipo_movimento in MOVIMENTOS_ENTRADA
                             ),
                         )
@@ -1367,11 +1433,15 @@ def movimentar_estoque(
                         "unidade_informada"
                     ]
 
-                    fator_conversao = _custo(
-                        conversao[
-                            "fator_conversao"
-                        ]
-                    )
+                    fator_exato = conversao["fator_conversao"]
+                    fator_conversao = _custo(fator_exato)
+
+                if importacao_nfe:
+                    if fator_conversao <= 0 or fator_conversao != fator_exato:
+                        raise EstoqueErro("O fator da NF-e deve ser positivo e ter até seis casas decimais.")
+                    if quantidade <= 0 or quantidade != quantidade_informada * fator_conversao:
+                        raise EstoqueErro("A quantidade convertida excede três casas decimais no estoque.")
+                    dados = _custo_importacao_nfe(dados, fator_conversao)
 
                 produtos_tocados.add(
                     produto.id
@@ -1380,7 +1450,7 @@ def movimentar_estoque(
                 # NFs de custo provisório precisam ler a media mais recente
                 # na mesma transacao do motor. O lock por produto impede
                 # corridas entre duas notas aprovadas ao mesmo tempo.
-                if (
+                if importacao_nfe or (
                     tipo_movimento in MOVIMENTOS_ENTRADA
                     and origem_modulo == "controles_recebimentos"
                     and (
@@ -1393,6 +1463,16 @@ def movimentar_estoque(
                         .with_for_update()
                     )
                     db.refresh(produto)
+
+                # A média só muda ao final do documento. Sem média anterior,
+                # misturar preço fiscal e pendência diluiria o preço conhecido.
+                if importacao_nfe and (produto.id in precos_sem_media or _custo(produto.custo_unitario) <= 0):
+                    tem_preco = dados["origem_custo_recebimento"] == "fiscal"
+                    if precos_sem_media.setdefault(produto.id, tem_preco) != tem_preco:
+                        raise EstoqueErro(
+                            f"{produto.nome} não tem custo médio anterior. "
+                            "Confira as linhas com e sem preço para o mesmo produto."
+                        )
 
                 if (
                     tipo_movimento
@@ -1469,7 +1549,7 @@ def movimentar_estoque(
                         raise EstoqueErro("Custo unitário não pode ser negativo.")
 
                     origem_custo_nota = dados.get("origem_custo_recebimento")
-                    if origem_modulo == "controles_recebimentos":
+                    if origem_modulo == "controles_recebimentos" or importacao_nfe:
                         if (
                             dados.get("valorizar_custo_pendente_inicial")
                             and origem_custo_nota == "fiscal"
@@ -1490,7 +1570,10 @@ def movimentar_estoque(
                                 if custo_unitario > 0
                                 else "CUSTO_PENDENTE_NF_SEM_PRECO"
                             )
+                            detalhe = dados.get("observacao") if importacao_nfe else None
                             dados["observacao"] = marcador + " | NF sem preço fiscal"
+                            if detalhe:
+                                dados["observacao"] += " | " + detalhe
                     if origem_modulo == "controles_recebimentos":
                         custo_recebimento_efetivo = str(custo_unitario)
 
